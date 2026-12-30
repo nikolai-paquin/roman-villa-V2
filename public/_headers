@@ -1,11 +1,13 @@
-# How long a browser may keep each file. Cloudflare Pages and Netlify read this file as it is; on another host, set the same rules by hand.
+# How long a browser may keep each file. Cloudflare and Netlify read this file as it is; on another host, set the same rules by hand.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
 /index.html
   Cache-Control: no-cache
+# (not "immutable", though these names change with their content: Cloudflare puts the rule on a "not found" as well, and in the seconds after an
+# upload a browser would then remember for a year that the program is not there)
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-cache
 /basis/*
   Cache-Control: public, max-age=604800
 /fonts/*

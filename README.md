@@ -178,9 +178,9 @@ Safari may close a page that takes too much memory. So on a phone a wing that is
 ## Putting it online
 
 1. `node tools/phone.ts`, `npm test`, `node tools/check-world.ts`, `npm run build`
-2. `npx wrangler deploy` sends `dist/` to Cloudflare, where the live villa is (`wrangler.jsonc`; it asks you to sign in the first time). In the first minute after an upload some files may still be missing there.
+2. `npx wrangler deploy` sends `dist/` to Cloudflare, where the live villa is (`wrangler.jsonc`; it asks you to sign in the first time). In the first minute after an upload some files may still be missing there; the villa asks for them again (`src/steady.ts`, and the script at the top of `index.html` for the program itself).
 3. A push to `main` also puts a second copy on GitHub Pages: `.github/workflows/pages.yml` builds it for the address `/<repository>/`, and `tests.yml` runs the checks beside it. (Once, in the repository's Settings, Pages, set the source to "GitHub Actions", not "Deploy from a branch".) Every file's address goes through `home` in `src/home.ts`, so the villa can live in any folder of a site.
-4. To use another host, send it the folder `dist/`. It is only files; nothing runs on a server. `_headers` in it holds the caching rules for Cloudflare Pages and Netlify; on another host set them by hand. Let the host squeeze `.bin` and `.json` files.
+4. To use another host, send it the folder `dist/`. It is only files; nothing runs on a server. `_headers` in it holds the caching rules for Cloudflare and Netlify; on another host set them by hand. Let the host squeeze `.bin` and `.json` files.
 5. It must be served over https, or browsers fall back to the slower graphics mode.
 
 The credits page (`public/credits.html`) and the texts in `public/licences/` must stay online with the villa.

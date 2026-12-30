@@ -8,7 +8,8 @@
 addEventListener('error', function (e) {
   var t = e.target, n = 6; if (!t || !(t.tagName === 'SCRIPT' || t.tagName === 'LINK' && t.rel === 'stylesheet')) return;
   try { n = +sessionStorage.getItem('villa-again') || 0; sessionStorage.setItem('villa-again', n < 6 ? n + 1 : 0); } catch (x) {}
-  if (n < 6) return void setTimeout(function () { location.reload(); }, [1000, 2000, 4000, 8000, 15000, 30000][n]);
+  // (asked for past the browser's own memory first: some hosts let it keep a "not found" for as long as the file itself)
+  if (n < 6) return void setTimeout(function () { var go = function () { location.reload(); }; fetch(t.src || t.href, { cache: 'reload' }).then(go, go); }, [1000, 2000, 4000, 8000, 15000, 30000][n]);
   var say = document.getElementById('status'), walk = document.getElementById('walk'); if (walk) walk.hidden = true; if (say) say.textContent = 'The estate could not load. Reload the page to try again.';
 }, true);
 </script>
