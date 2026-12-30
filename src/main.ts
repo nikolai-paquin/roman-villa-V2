@@ -44,7 +44,7 @@ async function load() {
   const sim = new Sim(RAPIER, world, world.complexes.map(buildComplex), nav, day);
   const view = new View(sim, new Uint8Array(light), canvas, quality, query.has('webgl'), !query.has('blocks')); early = view; if (voices) sim.voice = voices.times; await view.start(); if (voices && view.people) view.people.loud = voices.loud; return { sim, view, voices, sounds };
 }
-const { sim, view, voices, sounds } = await load().catch(e => { clearInterval(coming); rest.textContent = ''; bar.hidden = true; walk.hidden = true; status.textContent = `The estate could not load: ${(e as Error).message}.`; throw e; });
+const { sim, view, voices, sounds } = await load().catch(e => { clearInterval(coming); rest.textContent = ''; bar.hidden = true; walk.hidden = true; status.textContent = `The estate could not load: ${(e as Error).message}.${/cannot draw/.test((e as Error).message) ? '' : ' Reload the page to try again.'}`; throw e; });
 /** The estate as it is before anyone has touched it. */
 const blank = sim.save();
 
