@@ -1,0 +1,57 @@
+# The live villa: built and put on GitHub Pages whenever the default branch changes.
+#
+# Once, in the repository's Settings, Pages, set "Build and deployment: Source" to "GitHub Actions". The first run waits
+# for that. ("Deploy from a branch" would show the unbuilt files of this repository, which a browser cannot run.)
+#
+# A project's pages live at /<repository>/, not at the root, so the build is told that address (src/home.ts uses it).
+# What tools/bake-*.ts compute is in the repository already, so nothing is baked here.
+name: pages
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    # (the default branch only, whatever it is called)
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --base="/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait until Pages is set to GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 90); do
+            kind=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || true)
+            if [ "$kind" = "workflow" ]; then echo "Pages is ready."; exit 0; fi
+            [ "$i" = 1 ] && echo "::notice::Open Settings, Pages, and set Source to GitHub Actions. This run waits 30 minutes for it."
+            sleep 20
+          done
+          echo "::error::Pages is not set to GitHub Actions yet. Set it under Settings, Pages, then run this workflow again."
+          exit 1
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        # (GitHub allows ten minutes for this. If about 620 MB ever takes longer, run the failed job again.)

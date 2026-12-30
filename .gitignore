@@ -1,0 +1,24 @@
+# Made again by npm install and npm run build
+node_modules/
+dist/
+
+# Raw downloads and working files the models, sounds and pictures were made from (13 GB). The list of what they are, and their licences, is kept.
+sources/*
+!sources/ASSET_LICENCES.csv
+!sources/fetch*.py
+!sources/met.py
+!sources/person/
+sources/person/*
+!sources/person/licences.csv
+
+# Screenshots and notes from reviewing, and working notes on history and licences
+review/
+history/
+tools/historian.ts
+
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+.wrangler/
+.env*

@@ -1,0 +1,167 @@
+import type { Warm } from './house.ts';
+import { ease, idleWhenHidden } from './ease.ts';
+import * as THREE from 'three/webgpu';
+import { float, max, mix, normalMap, normalViewGeometry, output, positionView, positionViewDirection, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { pictures } from './ktx.ts';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import type { Person } from '../engine/people.ts';
+import type { Hero } from './hero.ts';
+import { Motion, Pose, type ClipNote, type Hold, type Path } from './motion.ts';
+import { home } from '../home.ts';
+interface Held { o: THREE.Object3D; when?: [number, number]; path?: Path }
+
+type N = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+interface Family { file: string; far?: string; walkSpeed: number; clips: Record<string, ClipNote> }
+interface Entry { name: string; family: string; file: string; far?: string; scale: number; eyeHeight: number; weave: Record<string, [number, number]> }
+/** What people.json says: who there is, which bones carry a head and eyes, and the movements of each family of clothes. */
+interface Sheet { bones: Record<string, string>; morphs: { blink: string; brow: string; mouth: string }; weave: string; families: Record<string, Family>; people: Record<string, Entry> }
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)), UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0), AHEAD = new THREE.Vector3(0, 0, 1);
+
+/** How each part of a figure takes the room's light: reflection strength, brightness, and how much of its own colour it keeps. */
+/** Skin was first tuned on the steward, whose picture is dark (it reflects 20%). Fairer pictures lifted as much would turn to chalk, so each has its own: how much brighter than the picture, and how much of its colour is kept. */
+const SKIN: Record<string, [lift: number, colour: number]> = { cook: [1, .9], hairdresser: [.92, 1], lady: [1, .95], picker: [.82, .95], owner: [.92, .95], shepherd: [1.05, 1], watchman: [1.08, .95], treader1: [.86, 1.02], presser1: [.9, 1.05], presser2: [.9, 1.05], treader2: [1.2, .88], carter: [1.1, .9], vilica: [1, .92] };
+const TAKE: Record<string, { shine: number; lift: number; colour: number }> = { skin_head: { shine: .3, lift: 1.6, colour: .78 }, skin_limbs: { shine: .3, lift: 1.55, colour: .78 }, eyes: { shine: .7, lift: .8, colour: 1 }, hair: { shine: .12, lift: 1.5, colour: .8 }, hairdo: { shine: .3, lift: 1.1, colour: 1 }, cloth: { shine: .35, lift: 1, colour: 1 }, linen: { shine: .35, lift: 1, colour: 1 }, leather: { shine: .6, lift: 1.15, colour: 1 }, person_far: { shine: .25, lift: 1.15, colour: .95 } };
+const MOVE = 'move';
+
+/** One figure on screen. The simulation says where and why; this makes the body follow. */
+class Figure {
+  readonly root: THREE.Object3D; private readonly motion: Motion; private readonly family: Family; private readonly joints: THREE.Object3D[]; private readonly rest: Pose; private readonly pose: Pose; private readonly last: Pose; private readonly shown: Pose; private readonly gapQ: Float32Array; private readonly gapT: Float32Array;
+  private readonly bone: Record<string, THREE.Object3D | undefined> = {}; private readonly faces: { mesh: THREE.Mesh; blink: number; brow: number; mouth: number }[] = []; private readonly faceRest = new THREE.Quaternion(); private readonly upper: number[] = []; private readonly spine: number; private readonly pelvis: number;
+  private key = ''; private back = false; private fade = 1; private fadeLong = .4; private go = 0; private spin = { left: 0, right: 0 }; private carryK = 0; private carry = ''; private head = { yaw: 0, pitch: 0 }; private dart = { yaw: 0, pitch: 0, t: 0 }; private readonly was = new THREE.Matrix4(); private fresh = true; private mouth = 0; private readonly hands = new Map<string, Held[]>(); private readonly thing: (name: string) => THREE.Object3D | null;
+  constructor(root: THREE.Object3D, motion: Motion, family: Family, sheet: Sheet, scale: number, thing: (name: string) => THREE.Object3D | null) {
+    this.root = root; this.motion = motion; this.family = family; this.thing = thing; root.scale.setScalar(scale); const by = new Map<string, THREE.Object3D>(); root.traverse(o => { by.set(o.name, o); const d = (o as THREE.Mesh).morphTargetDictionary; if (d) this.faces.push({ mesh: o as THREE.Mesh, blink: d[sheet.morphs.blink] ?? -1, brow: d[sheet.morphs.brow] ?? -1, mouth: d[sheet.morphs.mouth] ?? -1 }); });
+    for (const [k, name] of Object.entries(sheet.bones)) this.bone[k] = by.get(name); this.joints = motion.joints.map(n => by.get(n) ?? new THREE.Object3D()); const J = this.joints.length; this.rest = new Pose(J); this.pose = new Pose(J); this.last = new Pose(J); this.shown = new Pose(J); this.gapQ = new Float32Array(J * 4); this.gapT = new Float32Array(3);
+    this.joints.forEach((b, j) => { b.quaternion.toArray(this.rest.q, j * 4); b.position.toArray(this.rest.t, j * 3); }); this.pelvis = motion.joints.indexOf('pelvis'); this.spine = motion.joints.indexOf('spine_01'); by.get('spine_01')?.traverse(o => { const j = motion.joints.indexOf(o.name); if (j >= 0 && j !== this.spine) this.upper.push(j); });
+    root.updateMatrixWorld(true); const h = this.bone.head; if (h) { h.getWorldQuaternion(this.faceRest); root.getWorldQuaternion(this.p); this.faceRest.premultiply(this.p.invert()).invert(); }
+  }
+  private readonly q = new THREE.Quaternion(); private readonly p = new THREE.Quaternion(); private readonly r = new THREE.Quaternion(); private readonly s = new THREE.Quaternion(); private readonly v = new THREE.Vector3(); private readonly m = new THREE.Matrix4();
+  /** Turns a bone by yaw then pitch as seen from the body, whatever way the bone's own axes point. */
+  private bend(name: string, yaw: number, pitch: number) {
+    const b = this.bone[name]; if (!b?.parent) return; b.parent.getWorldQuaternion(this.p); this.root.getWorldQuaternion(this.q); const q = this.q, inv = this.s.copy(this.p).invert();
+    this.r.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw)).multiply(new THREE.Quaternion().setFromAxisAngle(RIGHT, -pitch)).multiply(q.clone().invert()); b.quaternion.premultiply(inv.multiply(this.r).multiply(this.p)); b.updateMatrixWorld(true);
+  }
+  /** Starts afresh next time: nothing to blend from after being out of sight. */
+  forget() { this.fresh = true; }
+  update(who: Person, dt: number, loud: number) {
+    const { motion, pose, last, joints } = this, J = joints.length, walkSpeed = this.family.walkSpeed * this.root.scale.x, moving = who.clip === 'idle' || !motion.has(who.clip === 'stow' ? 'heave' : who.clip), key = moving ? MOVE : who.clip, src = who.clip === 'stow' ? 'heave' : who.clip, note = this.family.clips[src];
+    this.root.position.set(who.pos[0], who.groundY, who.pos[2]); this.root.rotation.y = Math.PI / 2 - who.yaw; this.root.updateMatrix(); if (this.root.parent) this.root.matrixWorld.multiplyMatrices(this.root.parent.matrixWorld, this.root.matrix);
+    // the movement itself
+    pose.copy(this.rest); const k9 = 1 - Math.exp(-dt * 9), turning = who.turn ? who.turn.by > 0 ? 'right' : 'left' : ''; this.go += (clamp(who.speed / (walkSpeed * .55), 0, 1) - this.go) * k9; for (const side of ['left', 'right'] as const) this.spin[side] += ((turning === side ? 1 : 0) - this.spin[side]) * k9;
+    if (moving) { motion.read('idle', who.clipT + who.def.id.length * 1.7, true, pose); if (this.go > .01) motion.read('walk', who.walked / walkSpeed, true, pose, this.go); for (const side of ['left', 'right'] as const) if (this.spin[side] > .01) { const n = `turn_${side}`; motion.read(n, turning === side ? who.turn!.t * motion.seconds(n) * .999 : motion.seconds(n) * .999, false, pose, this.spin[side]); } }
+    else motion.read(src, src === who.clip ? who.shown : Math.max(0, motion.seconds(src) - who.shown), note?.loop ?? true, pose); // putting a basket up is taking it down, backwards
+    // a change of movement: keep the difference from the last picture and let it melt away
+    if (key !== this.key || this.fresh) {
+      const was = this.family.clips[this.key], back = who.clip === 'stow', ends = (n: ClipNote | undefined, first: boolean) => (first ? n?.from : n?.to)?.clip; // a load handed from the walk to the work, or back, stays in the same hands
+      if (!this.fresh) { if (this.carryK > .5 && this.carry && !moving && ends(note, !back) === this.carry) { last.copy(this.shown); this.carryK = 0; } else if (who.carry && ends(was, this.back) === who.carry) { this.carry = who.carry; this.carryK = 1; } } this.back = back;
+      if (!this.fresh) { this.fade = 0; this.fadeLong = who.phase === 'in' || who.phase === 'undock' ? .28 : .5; this.m.copy(this.root.matrixWorld).invert().multiply(this.was); this.m.decompose(this.v, this.q, new THREE.Vector3()); // the last picture, seen from where the body hangs now
+        const o = this.pelvis * 4, pt = this.pelvis * 3; this.s.fromArray(last.q, o).premultiply(this.q).toArray(last.q, o); const at = new THREE.Vector3().fromArray(last.t, pt).applyMatrix4(this.m); for (let i = 0; i < 3; i++) this.gapT[i] = at.getComponent(i) - pose.t[pt + i];
+        for (let j = 0; j < J; j++) this.q.fromArray(last.q, j * 4).multiply(this.s.fromArray(pose.q, j * 4).invert()).toArray(this.gapQ, j * 4); } else this.fade = 1; this.key = key; this.fresh = false; }
+    if (this.fade < 1) { this.fade = Math.min(1, this.fade + dt / this.fadeLong); const w = 1 - this.fade * this.fade * (3 - 2 * this.fade), pt = this.pelvis * 3; for (let i = 0; i < 3; i++) pose.t[pt + i] += this.gapT[i] * w; for (let j = 0; j < J; j++) { this.r.identity().slerp(this.q.fromArray(this.gapQ, j * 4), w).multiply(this.s.fromArray(pose.q, j * 4)).toArray(pose.q, j * 4); } }
+    last.copy(pose); this.was.copy(this.root.matrixWorld);
+    // something carried: the arms and back take it over, whatever the legs do
+    const want = who.carry && motion.has(who.carry) ? who.carry : ''; if (want) this.carry = want; this.carryK += ((want ? 1 : 0) - this.carryK) * (1 - Math.exp(-dt * 6));
+    if (this.carryK > .01 && this.carry) { const over = this.over ??= new Pose(J); over.copy(this.rest); motion.read('idle', 0, true, over); motion.read(this.carry, who.clipT, true, over); const pv = this.pelvis * 4, sp = this.spine * 4, k = this.carryK;
+      this.q.fromArray(pose.q, pv).invert().multiply(this.s.fromArray(over.q, pv)).multiply(this.r.fromArray(over.q, sp)); this.p.fromArray(pose.q, sp).slerp(this.q, k).toArray(pose.q, sp); for (const j of this.upper) this.p.fromArray(pose.q, j * 4).slerp(this.q.fromArray(over.q, j * 4), k).toArray(pose.q, j * 4); }
+    this.shown.copy(pose);
+    for (let j = 0; j < J; j++) { joints[j].quaternion.fromArray(pose.q, j * 4); joints[j].position.fromArray(pose.t, j * 3); } this.root.updateMatrixWorld(true);
+    this.face(who, dt, loud); this.hold(who);
+  }
+  private over: Pose | null = null;
+  /** Eyes lead and the head follows, turning from wherever the movement has it to whatever is being looked at. */
+  private face(who: Person, dt: number, loud: number) {
+    const h = this.bone.head; if (!h) return; h.getWorldQuaternion(this.q); this.root.getWorldQuaternion(this.p); this.q.premultiply(this.p.invert()).multiply(this.faceRest); const f = this.v.copy(AHEAD).applyQuaternion(this.q), yaw = Math.atan2(f.x, f.z), pitch = Math.asin(clamp(f.y, -1, 1)), w = who.attend, far = who.gaze;
+    const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), dy = clamp(turn(-far.yaw * .85 - yaw), -1.05, 1.05) * w, dp = clamp(far.pitch * .8 - pitch, -.7, .7) * w, a = 1 - Math.exp(-dt * 4.5); this.head.yaw += (dy - this.head.yaw) * a; this.head.pitch += (dp - this.head.pitch) * a;
+    if ((this.dart.t -= dt) < 0) this.dart = { yaw: (Math.random() - .5) * .05, pitch: (Math.random() - .5) * .035, t: .35 + Math.random() * 1.5 };
+    this.bend('neck', this.head.yaw * .4, this.head.pitch * .4); this.bend('head', this.head.yaw * .6, this.head.pitch * .6); const nod = who.speech ? Math.sin(who.speech.t * 2.3) * .025 * loud : 0; if (nod) this.bend('head', 0, nod);
+    const ey = clamp((turn(-far.yaw - yaw) * w - this.head.yaw) + this.dart.yaw, -.5, .5), ep = clamp((far.pitch - pitch) * w - this.head.pitch + this.dart.pitch, -.32, .3); this.bend('leftEye', ey, ep); this.bend('rightEye', ey, ep); this.mouth += (clamp(loud, 0, 1) - this.mouth) * (1 - Math.exp(-dt * 22));
+    for (const g of this.faces) { const m = g.mesh.morphTargetInfluences!; if (g.blink >= 0) m[g.blink] = clamp(who.blink + Math.max(0, -ep) * .55, 0, 1); if (g.brow >= 0) m[g.brow] = Math.sin(clamp(who.brow, 0, 1) * Math.PI) * .7 + (who.speech ? .18 * this.mouth : 0); if (g.mouth >= 0) m[g.mouth] = this.mouth; }
+  }
+  /** Where the lantern in their hand burns, if they have one. It is moved a little out from the leg beside it, which would otherwise glare. */
+  lamp(at: THREE.Vector3) { const up = this.hands.get('peer|')?.[0]?.o, o = up?.visible ? up : this.carryK > .45 && this.carry === 'lantern' ? this.hands.get('lantern|')?.[0]?.o : null; if (!o) return false; o.getWorldPosition(at); this.v.copy(at).sub(this.root.position).setY(0).normalize(); at.addScaledVector(this.v, .28); at.y -= .28; return true; }
+  /** Puts tools, bowls and baskets into the hands that use them. */
+  private hold(who: Person) {
+    const back = who.clip === 'stow', on = who.phase === 'at' && who.clip !== 'idle' ? back ? who.hands ? 'heave' : '' : who.clip : '', of = who.hands ? who.hands.kg < .01 ? '_empty' : who.hands.what === 'grapes' || who.hands.what === 'must' ? '' : '_pulp' : who.clip === 'scoop' ? '_pulp' : '', now = [on, this.carryK > .45 && !this.family.clips[on]?.moves && !this.family.clips[on]?.holds?.some(h => h.prop === 'amphora') ? this.carry : ''].map(k => k && k + '|' + of); for (const [k, list] of this.hands) if (!now.includes(k)) for (const h of list) h.o.visible = false;
+    for (const k of now) { if (!k) continue; let list = this.hands.get(k); if (!list) { list = []; const [clip, what] = k.split('|'), note = this.family.clips[clip]; const put = (prop: string, bone: string, at?: Hold['position'], q?: Hold['quaternion'], more: Partial<Held> = {}) => { const o = (prop === 'basket' && what ? this.thing('basket' + what) : null) ?? this.thing(prop), on = bone ? this.root.getObjectByName(bone) : this.root; if (!o || !on) return; if (at) o.position.fromArray(at); if (q) o.quaternion.fromArray(q); on.add(o); list!.push({ o, ...more }); }; for (const h of note?.holds ?? []) put(h.prop, h.bone, h.position, h.quaternion, { when: h.when }); for (const h of note?.lies ?? []) put(h.prop, '', h.at, h.quaternion); for (const h of note?.moves ?? []) put(h.prop, '', undefined, undefined, { path: h }); if (clip === 'serve' && note?.pours_from) put('wine', '', note.pours_from.at, undefined, { when: note.moments?.pour }); if ((note?.holds?.length || note?.moves?.length) && !list.length) continue; this.hands.set(k, list); }
+      const clip = k.slice(0, k.indexOf('|')), note = this.family.clips[clip], t = clip === on && note ? note.loop ? who.clipT % note.seconds : clamp(back ? note.seconds - who.clipT : who.clipT, 0, note.seconds) : 0;
+      for (const h of list) { h.o.visible = !h.when || t >= h.when[0] && t < h.when[1]; if (h.path) this.along(h.path, t, h.o); } }
+  }
+  /** Sets a thing where its own path has it at this moment. The next basket waits on the ground before the first is up, so a loop never sees one jump. */
+  private along(p: Path, t: number, o: THREE.Object3D) { const n = p.seconds.length, f = clamp(t * 15, 0, n - 1), a = Math.floor(f), b = Math.min(n - 1, a + 1), k = f - a; o.position.fromArray(p.at[a]).lerp(this.v.fromArray(p.at[b]), k); o.quaternion.fromArray(p.quaternion[a]).slerp(this.q.fromArray(p.quaternion[b]), k); }
+}
+
+interface Slot { who: Person; entry: Entry; figure: Figure | null; /** A light version for seeing across a courtyard. */ distant: Figure | null; /** Whichever of the two is on screen. */ on: Figure | null; state: 'far' | 'coming' | 'here' | 'missing'; /** How far the work of bringing them in has come, 0..1. */ part: number }
+/** Within this many metres people are drawn in full. */
+const close = () => ease.people;
+/** Everyone who lives here. Each is fetched as the visitor comes near, and only those in sight are moved and drawn. */
+export class People {
+  readonly group = new THREE.Group(); readonly slots: Slot[]; private readonly sheet: Sheet; private readonly hero: Hero; private readonly loader: GLTFLoader; private readonly base: string; private readonly thing: (name: string) => THREE.Object3D | null; private weave: THREE.Texture | null = null; private readonly made = new Map<THREE.Material, THREE.Material>(); private readonly motions = new Map<string, Promise<Motion>>(); private busy = false; private tick = 0; private readonly at = new THREE.Vector3();
+  /** How loudly someone is speaking right now, from 0 to 1. */
+  loud: (who: Person) => number = who => who.speech ? Math.max(0, Math.sin(who.speech.t * 17) * .5 + Math.sin(who.speech.t * 7.3) * .5) : 0;
+  private constructor(sheet: Sheet, hero: Hero, loader: GLTFLoader, base: string, list: Person[], thing: (name: string) => THREE.Object3D | null) { this.sheet = sheet; this.hero = hero; this.loader = loader; this.base = base; this.thing = thing; this.slots = list.map(who => ({ who, entry: sheet.people[who.def.id], figure: null, distant: null, on: null, state: sheet.people[who.def.id] ? 'far' : 'missing', part: 0 })); }
+  /** One of everything that is ever in somebody's hands, out of sight, so that it can be made ready behind the menu. The first lantern of the evening would hold the page up otherwise. */
+  rack(): THREE.Group {
+    const g = new THREE.Group(), names = new Set(['basket_empty', 'basket_pulp', 'wine']); g.name = 'rack'; g.visible = false; for (const f of Object.values(this.sheet.families)) for (const c of Object.values(f.clips)) for (const h of [...c.holds ?? [], ...c.lies ?? [], ...c.moves ?? []]) names.add(h.prop);
+    for (const n of names) { const o = this.thing(n); if (o) g.add(o); } return g;
+  }
+  static async load(renderer: THREE.WebGPURenderer, hero: Hero, list: Person[], thing: (name: string) => THREE.Object3D | null, base = home + '/house/people/') {
+    const r = await fetch(base + 'people.json'); if (!r.ok || !r.headers.get('content-type')?.includes('json')) return null; const sheet = await r.json() as Sheet, k = pictures(renderer);
+    const p = new People(sheet, hero, new GLTFLoader().setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder), base, list, thing), weave = await k.loadAsync(base + sheet.weave).catch(() => null); if (weave) { weave.wrapS = weave.wrapT = THREE.RepeatWrapping; weave.colorSpace = THREE.NoColorSpace; weave.anisotropy = 4; p.weave = weave; } return p;
+  }
+  private motion(family: string) { let m = this.motions.get(family); if (!m) this.motions.set(family, m = this.loader.loadAsync(this.base + this.sheet.families[family].file).then(g => { const names: string[] = []; g.scene.traverse(o => { if (o.name) names.push(o.name); }); return new Motion(names, g.animations); })); return m; }
+  private async bring(s: Slot, warm: Warm) {
+    const [g, motion] = await Promise.all([this.file(s), this.motion(s.entry.family)]); this.files.delete(s); this.dress(g.scene, s.entry); const f = new Figure(g.scene, motion, this.sheet.families[s.entry.family], this.sheet, s.entry.scale, this.thing); g.scene.traverse(o => o.layers.set(1)); f.update(s.who, 0, 0); idleWhenHidden(g.scene).visible = false; this.group.add(g.scene); s.part = .6; await warm(g.scene, k => (s.part = .6 + .4 * k)); s.figure = f; s.state = 'here';
+  }
+  private readonly files = new Map<Slot, ReturnType<GLTFLoader['loadAsync']>>(); private file(s: Slot) { let p = this.files.get(s); if (!p) { this.files.set(s, p = this.loader.loadAsync(this.base + s.entry.file)); void p.then(() => (s.part = .5), () => {}); } return p; }
+  private asked = false;
+  /** One file for each kind of clothing holds the light versions of everyone who wears it. */
+  private async bringDistant(warm: Warm) {
+    for (const [name, fam] of Object.entries(this.sheet.families)) { if (!fam.far) continue; const list = this.slots.filter(s => s.entry?.family === name); if (!list.length) continue; const [g, motion] = await Promise.all([this.loader.loadAsync(this.base + fam.far), this.motion(name)]); this.dress(g.scene, list[0].entry);
+      for (const s of list) { const o = clone(g.scene); const others: THREE.Object3D[] = []; o.traverse(c => { if (c.name.startsWith('far_') && c.name !== s.entry.far) others.push(c); }); others.forEach(c => c.removeFromParent()); o.traverse(c => c.layers.set(1)); const f = new Figure(o, motion, fam, this.sheet, s.entry.scale, this.thing); f.update(s.who, 0, 0); idleWhenHidden(o).visible = false; this.group.add(o); if (s === list[0]) await warm(o); s.distant = f; } }
+  }
+  /** Swaps the file's plain materials for ones lit by the room. */
+  private dress(o: THREE.Object3D, entry: Entry) { o.traverse(c => { const m = c as THREE.Mesh; if (!m.isMesh) return; const had = m.material as THREE.MeshStandardMaterial; m.castShadow = !had.transparent; m.receiveShadow = true; m.frustumCulled = false; let made = this.made.get(had); if (!made) this.made.set(had, made = this.material(had, entry.weave?.[had.name], had.name.startsWith('skin') ? SKIN[entry.file.replace('.glb', '')] : undefined)); m.material = made; }); }
+  private material(s: THREE.MeshStandardMaterial, repeat?: [number, number], skin?: [number, number]): THREE.Material {
+    const m = new THREE.MeshStandardNodeMaterial(); m.name = s.name; m.color.copy(s.color); m.map = s.map; m.roughness = s.roughness; m.metalness = s.roughnessMap ? 0 : s.metalness; m.side = s.side; m.alphaTest = s.alphaTest; m.transparent = s.transparent; m.depthWrite = s.depthWrite; let thread: N = float(1), open: N = float(1);
+    if (s.roughnessMap) { const o: N = texture(s.roughnessMap, uv()); m.roughnessNode = o.g.mul(s.roughness); if (s.metalness > 0) m.metalnessNode = o.b.mul(s.metalness); if (s.aoMap) { const worn = !!repeat; m.aoNode = worn ? (mix as N)(1, o.r, .6).max(.62) : (mix as N)(1, o.r, .65); if (worn) open = o.r.smoothstep(.02, .4).mul(.75).add(.25); } } // cloth crushed under an arm in the standing pose opens out when the arm lifts: there neither its shadow nor its creases can be believed
+    // one look at one picture for three things: a graphics chip only allows sixteen pictures at once
+    if (s.normalMap) { const at = vec2(s.normalScale.x, s.normalScale.y);
+      if (repeat && this.weave) { // folds come from the figure's own maps, threads from a small repeating one
+        const w: N = texture(this.weave, uv().mul(vec2(repeat[0], repeat[1]))), n: N = (texture(s.normalMap, uv()) as N).xyz.mul(2).sub(1); const kept: N = (normalMap as N)(vec3(n.xy.mul(open).add(w.rg.mul(2).sub(1).mul(.8)), n.z).mul(.5).add(.5), at), flat: N = (positionView as N).dFdx().cross((positionView as N).dFdy()).normalize(), face: N = flat.mul(flat.dot(positionViewDirection).sign());
+        m.normalNode = (mix as N)(face, kept, kept.dot(face).smoothstep(.05, .45)).normalize(); // where a raised arm has turned the cloth further than its stored direction knows, believe the surface itself
+        thread = (mix as N)(w.b.div(.62), 1, .25);
+      } else m.normalNode = (normalMap as N)(texture(s.normalMap, uv()), at); }
+    const take = { ...(TAKE[s.name] ?? (repeat ? TAKE.cloth : { shine: .5, lift: 1.1, colour: 1 })), ...(skin && { lift: skin[0], colour: skin[1] }) };
+    if (s.map) { const c: N = texture(s.map, uv()), grey = c.rgb.dot(vec3(.2126, .7152, .0722)); let a: N = c.a, own: N = (mix as N)(vec3(grey), c.rgb, take.colour).mul(take.lift);
+      if (s.alphaTest > 0) { // small copies of a hair picture average out to nothing, so thin hair would vanish with distance: give the coverage back
+        const img = s.map.image as { width: number; height: number }, px: N = (uv() as N).mul(vec2(img.width, img.height)), size: N = (max as N)(px.dFdx().length(), px.dFdy().length()).max(1).log2(); a = a.mul(size.mul(.22).add(1)); own = (mix as N)(own, vec3(.075, .055, .043), size.mul(.12).clamp(0, .35));
+        // a hair card ends softly: how much of a pixel its hairs cover goes into the four samples a pixel has, so a hairline thins out into the skin instead of being cut out of it
+        m.alphaToCoverage = true; m.alphaTest = .1; m.outputNode = vec4((output as N).rgb, a.sub(.12).mul(1.25).clamp(0, 1)); const hn = (normalViewGeometry as N).normalize(), hv = positionViewDirection as N; m.normalNode = hn.add(hv.mul(max(float(.2).sub(hn.dot(hv)), 0))).normalize(); /* a card seen from behind is lit like the hair it lies in, not like its own dark underside */ }
+      m.colorNode = vec4(own.mul(thread), a); m.map = null; }
+    return this.hero.movable(m, take.shine, .55);
+  }
+  /** Ten more figures standing and walking about, for the speed test only. */
+  private extras: { f: Figure; who: Person }[] = []; private crowded = false;
+  async crowd(on: boolean, spots: [number, number, number, boolean][]) {
+    if (on && !this.extras.length) { const s = this.slots.find(q => q.entry)!, fam = this.sheet.families[s.entry.family], motion = await this.motion(s.entry.family), g = await this.loader.loadAsync(this.base + s.entry.file); this.dress(g.scene, s.entry);
+      spots.forEach(([x, z, yaw, walks], i) => { const who = { pos: [x, 0, z], groundY: 0, yaw, walked: i, speed: walks ? fam.walkSpeed : 0, turn: null, gaze: { yaw: .3 * Math.sin(i), pitch: 0 }, attend: 1, blink: 0, brow: 0, clip: 'idle', clipT: i * 1.3, shown: 0, carry: '', phase: 'stand', speech: null, def: { id: 'x'.repeat(i) } } as unknown as Person, o = clone(g.scene); o.traverse(c => c.layers.set(1)); this.group.add(o); this.extras.push({ who, f: new Figure(o, motion, fam, this.sheet, 1, this.thing) }); }); }
+    this.crowded = on; this.extras.forEach(e => (e.f.root.visible = on));
+  }
+  get waiting() { return this.busy; } /** The light versions for a distance are in. */ distantIn = false; /** How many are in, of how many: guests who have yet to arrive too, or their coming would hold up a walk. */ get share(): [number, number] { const all = this.slots.filter(s => !ease.phone || !s.who.gone); return [all.filter(s => s.state === 'here' || s.state === 'missing').length, all.length]; } private readonly lampAt = new THREE.Vector3();
+  /** `sees` tells whether a place is in a room that can be seen into from here. */
+  update(dt: number, eye: THREE.Vector3, ahead: THREE.Vector3, sees: (x: number, z: number) => boolean, warm: Warm, walls: (x: number, z: number) => readonly [number, number, number, number] | null = () => null) {
+    this.tick++; let next: Slot | null = null, best = 1e9, lamp = 1e9;
+    for (const s of this.slots) {
+      if (s.who.gone) { if (s.on) { s.on.root.visible = false; s.on = null; } if (!ease.phone && s.state === 'far' && best > 900) { best = 1000; next = s; } /* guests who have yet to arrive come last */ continue; }
+      const p = s.who.pos, dx = p[0] - eye.x, dz = p[2] - eye.z, d = Math.hypot(dx, dz), open = sees(p[0], p[2]); if (s.state === 'far' && (!ease.phone || d < 6 || open && d < 11) && d - (open ? 40 : 0) < best) { best = d - (open ? 40 : 0); next = s; }
+      const show = open && d < 170 && (d < 9 || (dx * ahead.x + dz * ahead.z) / d > .2), near = d < close() + (s.on === s.figure ? close() / 6 : 0), f = show ? near ? s.figure ?? s.distant : s.distant ?? s.figure : null;
+      if (f !== s.on) { if (s.on) s.on.root.visible = false; f?.forget(); s.on = f; } if (!f) continue; f.root.visible = true;
+      const every = ease.phone ? d > 30 ? 6 : d > 9 ? 2 : 1 : d > 60 ? 4 : d > 28 ? 2 : 1; if (!((this.tick + s.who.def.id.length) % every)) f.update(s.who, dt * every, this.loud(s.who)); if (d < lamp && f.lamp(this.at)) { lamp = d; this.lampAt.copy(this.at); }
+    }
+    this.hero.glimmer(0, lamp < 1e9 ? this.lampAt : null, lamp < 1e9 ? walls(this.lampAt.x, this.lampAt.z) : null);
+    if (!this.asked) { this.asked = true; void this.bringDistant(warm).catch(e => console.warn('The far-off figures could not load:', e)).finally(() => (this.distantIn = true)); }
+    if (next && !this.busy) { const s = next; if (!ease.phone) for (const a of this.slots.filter(o => o !== s && o.state === 'far' && !this.files.has(o) && !o.who.gone).slice(0, Math.max(0, 2 - this.files.size))) void this.file(a).catch(() => this.files.delete(a)); this.busy = true; s.state = 'coming'; void this.bring(s, warm).catch(e => { s.state = 'missing'; console.warn(`${s.who.def.name} could not load:`, e); }).finally(() => (this.busy = false)); }
+    if (this.crowded) for (const { f, who } of this.extras) { const dx = who.pos[0] - eye.x, dz = who.pos[2] - eye.z, d = Math.hypot(dx, dz); f.root.visible = sees(who.pos[0], who.pos[2]) && (d < 9 || (dx * ahead.x + dz * ahead.z) / d > .2); /* walls hide them as they do everyone else */ if (!f.root.visible) continue; who.walked += who.speed * dt; (who as { clipT: number }).clipT += dt; f.update(who, dt, 0); }
+  }
+}

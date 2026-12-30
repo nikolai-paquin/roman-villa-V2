@@ -1,0 +1,2 @@
+const W = 1900, D = 1120, out = new Uint8Array(W * D), names = ['']; for (const b of villa.sim.built) { const { origin: [ox, oz] } = b.complex; for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { const id = b.roomAt((i + .5) / 10, (j + .5) / 10); if (id) { let k = names.indexOf(id); if (k < 0) k = names.push(id) - 1; out[j * W + i] = k; } } }
+let s = ''; for (let i = 0; i < out.length; i += 8192) s += String.fromCharCode(...out.subarray(i, i + 8192)); return JSON.stringify({ names, data: btoa(s) });

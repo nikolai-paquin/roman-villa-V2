@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Roman villa</title>
+<meta name="description" content="Walk around a Roman country house in the grape harvest of 39 BC: the rooms, the farm, the gardens, and the people who live and work there.">
+<meta name="theme-color" content="#1c0d0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Roman villa">
+<meta property="og:description" content="Walk around a Roman country house in the grape harvest of 39 BC.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/Marcellus-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="View of the villa"></canvas>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="hud" hidden>
+  <i id="dot"></i>
+  <p id="prompt" aria-live="polite"></p>
+  <button id="ask" type="button" hidden><kbd>N</kbd><span></span></button>
+  <article id="note" aria-live="polite" hidden></article>
+  <div id="say" aria-live="polite"></div>
+  <button id="pause" type="button">Menu</button>
+  <button id="snap" type="button" hidden><kbd>C</kbd><span>Screenshot</span></button>
+  <p id="place"></p>
+  <label id="time"><span id="clock"></span><input id="hours" type="range" min="0" max="24" step="0.05" aria-label="Time of day"></label>
+  <p id="perf" hidden></p>
+</div>
+<main id="menu" class="title">
+  <div id="art" aria-hidden="true"><picture><source media="(max-aspect-ratio:1/1)" srcset="/title/garden-tall.webp"><img src="/title/garden.webp" alt="" fetchpriority="high"></picture></div>
+  <header><h1>Roman<i aria-hidden="true">·</i>Villa</h1><p id="status" role="status">The grape harvest, 39 BC</p></header>
+  <div id="panels">
+    <section id="p-map" hidden aria-label="Map">
+      <div id="map"><img src="/title/plan.webp" srcset="/title/plan-small.webp 1140w, /title/plan.webp 2280w" sizes="(max-width:900px) 100vw, 1100px" alt="The estate from above, with the roofs taken off" loading="lazy" width="2280" height="1344"><i id="you"></i><div id="pins"></div></div>
+      <p id="where">Choose a place, or click anywhere on the map to stand there.</p>
+      <div id="places"></div>
+    </section>
+    <section id="p-settings" hidden aria-label="Settings">
+      <div class="cols tune">
+        <div><h2>Walking</h2>
+          <label>Walk speed <output></output><input type="range" id="walkspeed" min="1.2" max="3.2" step="0.1"></label>
+          <label>Look speed <output></output><input type="range" id="mouse" min="0.3" max="2.5" step="0.1"></label>
+          <label>Eye height <output></output><input type="range" id="eye" min="1.4" max="1.85" step="0.01"></label>
+          <label>Field of view <output></output><input type="range" id="fov" min="50" max="95" step="1"></label></div>
+        <div><h2>Sound</h2>
+          <label>Voices <output></output><input type="range" id="volume" min="0" max="100" step="5"></label>
+          <label>Sounds <output></output><input type="range" id="sounds" min="0" max="100" step="5"></label>
+          <label>Music <output></output><input type="range" id="music" min="0" max="100" step="5"></label></div>
+        <div><h2>On the way</h2>
+          <label class="tick"><input type="checkbox" id="captions" checked> Show what people say</label>
+          <label class="tick"><input type="checkbox" id="offer" checked> Offer notes about what I see</label>
+          <button id="speed" type="button" disabled>Test the speed</button>
+          <button id="again" type="button" hidden>Start again</button></div>
+      </div>
+      <div id="speedout" hidden></div>
+    </section>
+    <section id="p-controls" hidden aria-label="Controls">
+      <dl class="keys">
+        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk, or use the arrow keys</dd></div>
+        <div><dt>Mouse</dt><dd>Look around</dd></div>
+        <div><dt><kbd>Shift</kbd></dt><dd>Walk faster</dd></div>
+        <div><dt><kbd>E</kbd></dt><dd>Talk, open doors, pick up, put down, drag</dd></div>
+        <div><dt><kbd>F</kbd></dt><dd>Eat, drink, sit down, light a lamp</dd></div>
+        <div><dt><kbd>T</kbd> or click</dt><dd>Throw or set down what you are holding</dd></div>
+        <div><dt><kbd>Q</kbd><kbd>R</kbd></dt><dd>Turn what you are holding</dd></div>
+        <div><dt><kbd>N</kbd></dt><dd>Read how something here is known</dd></div>
+        <div><dt><kbd>[</kbd><kbd>]</kbd></dt><dd>Move the sun</dd></div>
+        <div id="k-shot" hidden><dt><kbd>C</kbd></dt><dd>Take a screenshot and say what is wrong</dd></div>
+        <div><dt><kbd>P</kbd></dt><dd>Show the speed of the picture</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Come back to this menu</dd></div>
+      </dl>
+      <dl class="fingers">
+        <div><dt>Left thumb</dt><dd>Walk. Push farther to walk faster</dd></div>
+        <div><dt>Right thumb</dt><dd>Look around</dd></div>
+        <div><dt>Tap</dt><dd>Talk, open doors, pick things up, or tap the words at the bottom</dd></div>
+        <div><dt>Time</dt><dd>Drag the slider to move the sun</dd></div>
+      </dl>
+    </section>
+    <section id="p-notes" hidden aria-label="How we know"><div id="shelf"></div></section>
+    <section id="p-shots" hidden aria-label="Screenshots"><div id="shots"></div></section>
+    <section id="p-about" hidden aria-label="About">
+      <div class="prose">
+        <p>A Roman country house in early October, 39 BC, in the middle of the grape harvest. Twenty people live and work here, and seventeen of them are enslaved. All of it is open to you: the house, the farmyard, the gardens, the vines, the olives and the pasture. Neighbours are coming to dinner this afternoon. Stay for the music, and see the house after dark.</p>
+        <p>The house and its people are invented. The voices, and many of the pictures, objects, sounds and the music, were made with AI.</p>
+        <p>Your visit is kept in this browser only, and nothing about you is sent anywhere.</p>
+        <p>Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. <a href="credits.html">Credits and licences</a></p>
+      </div>
+    </section>
+  </div>
+  <div class="start"><button id="walk" type="button" disabled><progress id="loaded" max="1" value="0" aria-label="Loading"></progress><span class="load"><b>0%</b><i>Getting started</i><em></em></span></button><p id="left"></p></div>
+  <nav id="tabs" aria-label="Menu">
+    <button type="button" data-p="map">Map</button><button type="button" data-p="settings">Settings</button><button type="button" data-p="controls">Controls</button><button type="button" data-p="notes">How we know</button><button type="button" data-p="shots" hidden>Screenshots <b id="shotcount">0</b></button><button type="button" data-p="about">About</button>
+  </nav>
+  <p id="made">The voices, and many of the pictures, objects, sounds and the music, were made with AI.</p>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

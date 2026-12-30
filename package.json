@@ -1,0 +1,34 @@
+{
+  "name": "roman-villa",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Roman country villa you can walk around in, in the browser",
+  "homepage": "https://nikolai-paquin.github.io/Roman-Villa/",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "navcat": "0.5.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "jolt-physics": "1.1.2",
+    "ktx2-encoder": "0.6.0",
+    "meshoptimizer": "1.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "scripts": {
+    "bake": "node tools/bake-nav.ts && node tools/bake-light.ts && node tools/bake-harvest.ts --if-changed",
+    "dev": "npm run bake && vite",
+    "build": "npm run bake && tsc -p . && vite build",
+    "preview": "vite preview --port 5181",
+    "test": "tsc -p . && node --test tests/*.test.ts",
+    "walk": "node tests/walk.ts visitor 1 30 && node tests/walk.ts stumbler 1 30"
+  }
+}

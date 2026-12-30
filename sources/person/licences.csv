@@ -1,0 +1,17 @@
+file,author or source,licence,page
+mpfb/mpfb.zip (add-on code; used only to build him and not part of the exported files),MPFB 2.0.18 - Joel Palmius,GPL-3.0-or-later (add-on manifest),https://static.makehumancommunity.org/mpfb.html
+mpfb/mpfb.zip: data/3dobjs/base.obj (body mesh),MakeHuman - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0 (stated in the file),https://static.makehumancommunity.org/mpfb.html
+mpfb/mpfb.zip: data/targets (body and face shapes),MakeHuman / MPFB,CC0 1.0 (named as such in the makers' licence file),https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md
+mh-assets/makehuman_system_assets_cc0.zip: skins/old_caucasian_male/old_lightskinned_male_diffuse.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/old_asian_male/old_lightskinned_male_diffuse2.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: teeth/teeth_base (mesh and teeth.png),MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+cmu-mocap/07_02.bvh (walk),Carnegie Mellon University motion capture database; BVH conversion by Bruce Hahne,Free for research and commercial use; acknowledgement requested,http://mocap.cs.cmu.edu
+mh-assets/makehuman_system_assets_cc0.zip: skins/middleage_african_male/middleage_darkskinned_male_diffuse.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/middleage_asian_male/middleage_lightskinned_male_diffuse2.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/middleage_caucasian_female/middleage_lightskinned_female_diffuse.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/young_asian_female/young_lightskinned_female_diffuse3.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/young_caucasian_female/young_lightskinned_female_diffuse.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/young_caucasian_female2/young_lightskinned_female_diffuse2.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/young_caucasian_male/young_lightskinned_male_diffuse.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org
+mh-assets/makehuman_system_assets_cc0.zip: skins/young_caucasian_male2/young_lightskinned_male_diffuse2.png,MakeHuman system assets - Data Collection AB; Joel Palmius; Jonas Hauquier,CC0 1.0,http://www.makehumancommunity.org

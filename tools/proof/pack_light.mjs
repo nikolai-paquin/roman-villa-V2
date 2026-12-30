@@ -1,0 +1,7 @@
+// Compresses light maps to high-range KTX2. Usage: node pack_light.mjs [step...]
+import { encodeToKTX2 } from 'ktx2-encoder';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+const S = new URL('../../sources/proof/pack/', import.meta.url), O = new URL('../../public/proof/room/', import.meta.url), args = process.argv.slice(2);
+if (args[0] === '--one') { const t = Date.now(), r = await encodeToKTX2(new Uint8Array(readFileSync(new URL(args[1] + '.hdr', S))), { isHDR: true, imageType: 'hdr', isUASTC: true, hdrQualityLevel: 1, generateMipmap: true, needSupercompression: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false }); writeFileSync(new URL(`light_${args[1]}.ktx2`, O), r); console.log(`light_${args[1]} ${(r.length / 1048576).toFixed(2)} MB ${((Date.now() - t) / 1000).toFixed(1)}s`); }
+else { const steps = args.length ? args : [...Array(8).keys()].map(i => 't' + i).concat('night', 'lamps'), jobs = steps.flatMap(s => ['A', 'B'].map(a => `${s}_${a}`)).filter(j => existsSync(new URL(j + '.hdr', S))); const next = () => { const j = jobs.shift(); if (j) return new Promise(r => spawn(process.execPath, [process.argv[1], '--one', j], { stdio: ['ignore', 'pipe', 'ignore'] }).on('exit', r).stdout.on('data', d => { const l = String(d).split('\n').filter(x => x.startsWith('light_')); if (l.length) console.log(l.join('\n')); })).then(next); }; await Promise.all(Array.from({ length: 5 }, next)); }

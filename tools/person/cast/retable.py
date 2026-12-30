@@ -1,0 +1,5 @@
+"""retable.py: gives this person's finished garment the family's present cloth weights, shape untouched (after fit_clips.py refit)."""
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import numpy as np, tunic; from anim import *; from partlib import *; from bank import rows_of, order; from scipy.spatial import cKDTree; import cast
+fam = cast.CAST[os.environ["WHO"]]["family"]; z = np.load(os.path.join(BASE, "family", fam+"_weights.npz")); d = get("tunic"); n = d["base"]; t = tunic.build(.012); rw = rows_of(int(round(tunic.BELT_S/.012)), t["nz"]); _, pos, _ = order(t["grid"], np.arange(t["nx"]+1), rw); p = np.array(pos); assert len(p) == n and z["W"].shape[1:3] == (t["nx"]+1, len(rw)), "only for the family's model garment"
+W = z["W"][p[:, 0], p[:, 1], p[:, 2]]; old = np.stack([np.asarray(w) for w in d["W"].values()], 1); v = np.asarray(d["v"]); i = np.r_[np.arange(n), cKDTree(np.hstack([v[:n], old[:n]*.05])).query(np.hstack([v[n:], old[n:]*.05]))[1]]; d["W"] = {str(b): W[i, a] for a, b in enumerate(z["names"]) if W[:, a].max() > 0}; put("tunic", **d); print("new weights on", len(v), "points")

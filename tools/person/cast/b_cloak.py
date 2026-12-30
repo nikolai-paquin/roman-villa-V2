@@ -1,0 +1,10 @@
+"""b_cloak.py: lets the cloth laid by cloak.py settle on body and garment. cloak_a.npz -> cloak_b.npz"""
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
+from common import *; import numpy as np; from clothset import settings
+z = np.load(os.path.join(SRC, "cloak_a.npz")); G, pn = z["G"], z["pin"]; NU, NV = G.shape[0]-1, G.shape[1]-1; ids = np.arange((NU+1)*(NV+1)).reshape(NU+1, NV+1); FQ = [(ids[i, j], ids[i, j+1], ids[i+1, j+1], ids[i+1, j]) for i in range(NU) for j in range(NV)]; V = G.reshape(-1, 3); wipe(); SC = bpy.context.scene; SC.render.fps = 30
+def mesh(n, v, f): me = bpy.data.meshes.new(n); me.from_pydata([tuple(p) for p in v], [], [tuple(int(i) for i in q if i >= 0) for q in f]); o = bpy.data.objects.new(n, me); SC.collection.objects.link(o); return o
+for n, v, f in (("Body", z["body"], z["bf"]), ("Under", z["under"], z["uf"])): o = mesh(n, v, f); o.modifiers.new("col", "COLLISION"); q = o.collision; q.thickness_outer = .005; q.thickness_inner = .03; q.cloth_friction = 8; q.damping = .3; q.use_culling = True; q.use_normal = n == "Body"
+co_ = mesh("Cloak", V, FQ); vg = co_.vertex_groups.new(name="pin"); [vg.add([int(ids[i, j])], float(pn[i, j]), 'REPLACE') for i in range(NU+1) for j in range(NV+1) if pn[i, j] > .05]
+cm = settings(co_, .012, selfcol=True); q = cm.settings; q.vertex_group_mass = "pin"; q.pin_stiffness = 20; q.quality = 10; q.mass = .5; q.bending_stiffness = q.bending_stiffness_max = float(z["bend"]); cm.collision_settings.collision_quality = 6; q.air_damping = 1.2; cm.collision_settings.self_distance_min = .004; NF = 130; cm.point_cache.frame_end = NF; SC.frame_end = NF
+for f in range(1, NF+1): SC.frame_set(f); e = co(co_.evaluated_get(bpy.context.evaluated_depsgraph_get()).data); last = e if f == NF-1 else (e if f == 1 else last)
+np.savez(os.path.join(SRC, "cloak_b.npz"), G=e.reshape(NU+1, NV+1, 3)); print("CLOAK grid", NU, NV, "moved mm %.0f last step mm %.2f" % (np.linalg.norm(e-V, axis=1).mean()*1000, np.linalg.norm(e-last, axis=1).mean()*1000), "z %.2f %.2f" % (e[:, 2].min(), e[:, 2].max()))

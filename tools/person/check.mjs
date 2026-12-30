@@ -1,0 +1,8 @@
+// Reads the packed files back: size, triangles, bones, clip names and lengths, morph names, and whether the root moves.
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import { readFileSync, statSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+await MeshoptDecoder.ready; const P = new URL('../../sources/proof/person_stage2/', import.meta.url), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }), sheet = JSON.parse(readFileSync(new URL('person.json', P)));
+for (const f of ['person', 'person_far']) {
+  const file = fileURLToPath(new URL(f + '.glb', P)), r = (await io.read(file)).getRoot(), names = new Set(r.listNodes().map(n => n.getName())); let tri = 0; for (const m of r.listMeshes()) for (const p of m.listPrimitives()) tri += p.getIndices().getCount() / 3;
+  console.log(f, (statSync(file).size / 1e6).toFixed(2) + ' MB', tri + ' triangles', r.listSkins()[0].listJoints().length + ' bones', '| missing bones:', Object.values(sheet.bones).filter(b => !names.has(b)).join() || 'none', '| materials', r.listMaterials().map(m => m.getName()).join(' '), '| morphs', JSON.stringify([...new Set(r.listMeshes().flatMap(m => m.getExtras().targetNames ?? []))]));
+  for (const a of r.listAnimations()) { let end = 0, root = 0; for (const c of a.listChannels()) { end = Math.max(end, c.getSampler().getInput().getMax([])[0]); if (/^root$/i.test(c.getTargetNode().getName())) root++; } console.log('  ', a.getName(), end.toFixed(3) + ' s', a.listChannels().length + ' tracks', root ? 'root has tracks' : 'root still'); }
+}

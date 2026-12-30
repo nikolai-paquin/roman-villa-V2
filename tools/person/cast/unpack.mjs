@@ -1,0 +1,4 @@
+// node tools/person/cast/unpack.mjs <id> <out.glb>: a packed person as a plain file without pictures, to look at the thinned mesh in Blender
+import { fileURLToPath } from 'node:url'; import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize, prune } from '@gltf-transform/functions'; import { MeshoptDecoder } from 'meshoptimizer';
+await MeshoptDecoder.ready; const [id, out] = process.argv.slice(2), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const doc = await io.read(fileURLToPath(new URL(`../../../public/house/people/${id}.glb`, import.meta.url))), root = doc.getRoot(); root.listTextures().forEach((t) => t.dispose()); await doc.transform(dequantize()); root.listExtensionsUsed().forEach((e) => e.dispose()); await io.write(out, doc);
