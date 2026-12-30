@@ -2,7 +2,7 @@
 
 A Roman country villa you can walk around in, in the browser: the house with its painted rooms, the farm, the gardens, the vineyard and the hills behind. It is the grape harvest of 39 BC. The people who live and work there keep to their own day, from the baker before dawn to the night watch, and you can talk to them, pick things up, open doors, tread grapes and stay for dinner.
 
-**[Walk in](https://nikolai-paquin.github.io/Roman-Villa/)**. It works in a recent Chrome, Edge, Safari or Firefox. A first visit fetches about 300 MB on a computer and 70 MB on a phone, so give it a minute.
+**[Walk in](https://nikolai-paquin.github.io/roman-villa-V2/)**. It works in a recent Chrome, Edge, Safari or Firefox. A first visit fetches about 300 MB on a computer and 70 MB on a phone, so give it a minute.
 
 ![The colonnade and garden court of the villa](public/title/garden.webp)
 

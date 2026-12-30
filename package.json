@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "A Roman country villa you can walk around in, in the browser",
-  "homepage": "https://nikolai-paquin.github.io/Roman-Villa/",
+  "homepage": "https://nikolai-paquin.github.io/roman-villa-V2/",
   "license": "MIT",
   "type": "module",
   "dependencies": {
