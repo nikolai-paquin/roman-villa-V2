@@ -2,7 +2,7 @@
 
 A Roman country villa you can walk around in, in the browser: the house with its painted rooms, the farm, the gardens, the vineyard and the hills behind. It is the grape harvest of 39 BC. The people who live and work there keep to their own day, from the baker before dawn to the night watch, and you can talk to them, pick things up, open doors, tread grapes and stay for dinner.
 
-**[Walk in](https://nikolai-paquin.github.io/roman-villa-V2/)**. It works in a recent Chrome, Edge, Safari or Firefox. A first visit fetches about 300 MB on a computer and 70 MB on a phone, so give it a minute.
+**[Walk in](https://roman-villa.roman-villa.workers.dev/)**. It works in a recent Chrome, Edge, Safari or Firefox. A first visit fetches about 300 MB on a computer and 70 MB on a phone, so give it a minute.
 
 ![The colonnade and garden court of the villa](public/title/garden.webp)
 
@@ -178,9 +178,10 @@ Safari may close a page that takes too much memory. So on a phone a wing that is
 ## Putting it online
 
 1. `node tools/phone.ts`, `npm test`, `node tools/check-world.ts`, `npm run build`
-2. Push to `main`. `.github/workflows/pages.yml` builds it for the address `/<repository>/` and puts it on GitHub Pages; `tests.yml` runs the checks beside it. (Once, in the repository's Settings, Pages, set the source to "GitHub Actions", not "Deploy from a branch".) Every file's address goes through `home` in `src/home.ts`, so the villa can live in any folder of a site.
-3. To use another host, send it the folder `dist/`. It is only files; nothing runs on a server. `_headers` in it holds the caching rules for Cloudflare Pages and Netlify; on another host set them by hand. Let the host squeeze `.bin` and `.json` files.
-4. It must be served over https, or browsers fall back to the slower graphics mode.
+2. `npx wrangler deploy` sends `dist/` to Cloudflare, where the live villa is (`wrangler.jsonc`; it asks you to sign in the first time). In the first minute after an upload some files may still be missing there.
+3. A push to `main` also puts a second copy on GitHub Pages: `.github/workflows/pages.yml` builds it for the address `/<repository>/`, and `tests.yml` runs the checks beside it. (Once, in the repository's Settings, Pages, set the source to "GitHub Actions", not "Deploy from a branch".) Every file's address goes through `home` in `src/home.ts`, so the villa can live in any folder of a site.
+4. To use another host, send it the folder `dist/`. It is only files; nothing runs on a server. `_headers` in it holds the caching rules for Cloudflare Pages and Netlify; on another host set them by hand. Let the host squeeze `.bin` and `.json` files.
+5. It must be served over https, or browsers fall back to the slower graphics mode.
 
 The credits page (`public/credits.html`) and the texts in `public/licences/` must stay online with the villa.
 
