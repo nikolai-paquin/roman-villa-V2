@@ -2,6 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* The villa asks again for any file that does not arrive (src/steady.ts). Its own program and style sheet it cannot ask for itself: when one of
+   those is missing, the page is opened again, six times in about a minute, and then it says so. src/main.ts sets the count back once it runs. */
+addEventListener('error', function (e) {
+  var t = e.target, n = 6; if (!t || !(t.tagName === 'SCRIPT' || t.tagName === 'LINK' && t.rel === 'stylesheet')) return;
+  try { n = +sessionStorage.getItem('villa-again') || 0; sessionStorage.setItem('villa-again', n < 6 ? n + 1 : 0); } catch (x) {}
+  if (n < 6) return void setTimeout(function () { location.reload(); }, [1000, 2000, 4000, 8000, 15000, 30000][n]);
+  var say = document.getElementById('status'), walk = document.getElementById('walk'); if (walk) walk.hidden = true; if (say) say.textContent = 'The estate could not load. Reload the page to try again.';
+}, true);
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Roman villa</title>
 <meta name="description" content="Walk around a Roman country house in the grape harvest of 39 BC: the rooms, the farm, the gardens, and the people who live and work there.">

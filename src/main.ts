@@ -35,6 +35,7 @@ const bar = $<HTMLProgressElement>('loaded'), rest = $('left'), box = (() => { t
   const look = () => { const parts = early?.parts(came) ?? [], all = !!early?.house && (phone ? early.near >= 1 : early.share >= 1) && !early.waiting; loading.update(performance.now() / 1000, parts, all, !document.hidden); const t = loading.text;
     if (percent.isConnected) { bar.value = loading.shown; bar.setAttribute('aria-valuetext', `${t.percent}, ${t.name} ${t.count}`); put(percent, t.percent); put(what, t.name); put(count, t.count); put(rest, t.left); } else put(rest, all || phone ? '' : `You can walk in now. Still on its way: ${t.name.toLowerCase()} ${t.count}. ${t.left}${/\.$/.test(t.left) ? '' : '.'}`);
     if (all) { put(rest, ''); clearInterval(coming); watch?.disconnect(); } }; look(); coming = window.setInterval(look, 100); }
+try { sessionStorage.removeItem('villa-again'); } catch { /* (the page's own count of tries, see index.html) */ }
 window.fetch = steady(window.fetch.bind(window), u => new URL(u, location.href).origin === location.origin);
 async function load() {
   if (!('gpu' in navigator) && !document.createElement('canvas').getContext('webgl2')) throw new Error('this browser cannot draw it. A recent Chrome, Edge, Safari or Firefox can');
