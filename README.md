@@ -135,7 +135,7 @@ Who lives here, what they do all day and what they say is in `worlds/roman-villa
 
 The guards have a file of their own, `worlds/roman-villa/guards.ts`: their posts, the walk round the walls and the watches. Two people who go somewhere side by side name each other in `pair`; each then waits at every stop until the other has come (`expects` in `people.ts`).
 
-Two things the page does to people as they are drawn (`src/render/people.ts`). Each person's skin has its own brightness in `SKIN`, because the pictures differ a lot: one setting for all turned the fair ones to chalk. Give a new person a line there. And clothes are modelled standing with the arms down, so a raised arm opens cloth that was crushed under it: the page leans on the real surface wherever the stored folds point the wrong way, and never lets the stored shading go black.
+Two things the page does to people as they are drawn (`src/render/people.ts`). Each person's skin has its own brightness in `SKIN`, because the pictures differ a lot: one setting for all turned the fair ones to chalk. Give a new person a line there. And clothes are modelled standing with the arms down, so a raised arm opens cloth that was crushed under it: the page leans on the real surface wherever the stored folds point the wrong way, and never lets the stored shading go black. How a guard sets his shield down and takes it up again is worked out in `src/render/handover.ts`: the movements on both sides know nothing of it, and `tests/handover.test.ts` sees that no finger goes through the board.
 
 ## The harvest
 

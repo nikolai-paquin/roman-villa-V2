@@ -7,6 +7,8 @@ import type { Item, Sim } from './sim.ts';
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)); const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)), ease = (t: number) => t * t * (3 - 2 * t);
 /** A turn on the spot takes this long for a quarter circle. */
 const QUARTER = 1.15;
+/** Setting a shield down or taking it up, as long as it lasts on screen (LONG in render/handover.ts). */
+const HEFT = 1.3;
 /** Everyone is modelled at this height and scaled to their own. */
 export const MODEL = 1.71;
 /** How a body gets into a seat or a bed: the clip, its length, and where one stands first, measured from the seat in model metres. */
@@ -95,10 +97,11 @@ export class Person {
   private load(): Person['carry'] { return this.hands ? this.hands.vessel === 'amphora' ? 'amphora' : 'shoulder' : this.step?.carry ?? ''; }
   private go(sim: Sim) { if (this.hands && !this.step!.job && !this.step!.hold && this.hands.kg < .01) this.hands = null; const p = findPath(sim.nav, [...this.pos], this.stand!.nav, [1.2, 1.5, 1.2], this.filter(sim)); this.path = p.path.map(q => [...q.position] as Vec3).slice(1); this.best = 1e9; this.stuck = 0; this.via = null; this.aside = 0; this.phase = 'walk'; this.clip = 'idle'; this.carry = this.load(); if (this.path.length) this.face(Math.atan2(this.path[0][2] - this.pos[2], this.path[0][0] - this.pos[0]), .9); }
   private face(yaw: number, least: number) { const by = wrap(yaw - this.yaw); if (!this.turn && Math.abs(by) > least) this.turn = { t: 0, from: this.yaw, by }; }
-  private play(clip: string, t = 0) { if (this.clip !== clip) { this.clip = clip; this.clipT = t; } }
+  private play(clip: string, t = 0) { if (this.clip !== clip) { if (this.carry === 'arms' && (clip === 'guard') !== (this.clip === 'guard')) this.hefts = HEFT; this.clip = clip; this.clipT = t; } }
+  /** Seconds until the shield is down, or up again. Until then nobody turns, walks off or begins anything else. */ private hefts = 0;
 
   tick(sim: Sim, dt: number) {
-    const v = sim.pos, dx = v[0] - this.pos[0], dz = v[2] - this.pos[2], d = Math.hypot(dx, dz), to = Math.atan2(dz, dx), rel = wrap(to - this.yaw); this.clipT += dt; this.hush -= dt; if (this.squeeze > 0) this.squeeze -= dt;
+    const v = sim.pos, dx = v[0] - this.pos[0], dz = v[2] - this.pos[2], d = Math.hypot(dx, dz), to = Math.atan2(dz, dx), rel = wrap(to - this.yaw); this.clipT += dt; this.hush -= dt; if (this.hefts > 0) this.hefts -= dt; if (this.squeeze > 0) this.squeeze -= dt;
     // attention: they notice someone in front of them within five metres, or right behind them
     const sees = !this.asleep && !this.gone && d < 7 && (d < 5.2 && Math.abs(rel) < 1.75 && sim.clearView(this.pos, v) || d < 1.5); this.notice = clamp(this.notice + (sees ? dt / .45 : -dt / 1.2), 0, 1); this.near = d < 2.7 && sees ? Math.min(3, this.near + dt) : Math.max(0, this.near - dt * .5);
     if (sees && this.notice > .4 && this.greeted <= 0) { this.greeted = 25; this.brow = 1; } this.greeted -= dt; this.brow = Math.max(0, this.brow - dt / 1.6);
@@ -183,11 +186,11 @@ export class Person {
     this.labour(sim, dt); const step = this.step!, spot = this.spot!, stands = spot.pose === 'stand', free = !BUSY.has(step.do) && step.do !== 'sleep'; if (stands) this.slow(dt); else this.follow(sim);
     if (spot.away) { if (!this.gone) { if (sim.unseen(this.pos[0], this.pos[2], 26)) this.gone = true; } else if (this.left <= dt && this.held < 45 && !sim.unseen(this.pos[0], this.pos[2], 26)) { this.held += dt; return; } } /* nobody appears or vanishes on the road before the visitor's eyes */
     if (this.react && (this.react.left -= dt) <= 0) this.react = null;
-if (step.along) this.work = sim.plays(step.along) ? step.do : 'listen'; const talks = this.speech && free; if (this.react && !talks && CLAPS.has(this.work)) { this.play(this.react.clip); } else this.play(talks ? stands ? this.carry ? 'idle' : this.speech!.line.id.length % 2 ? 'talk_a' : 'talk_b' : spot.pose === 'sit' ? 'sit_talk' : 'recline_talk' : this.work);
-    if (stands && free && (this.near > 1.1 || this.speech?.to === 'visitor') && this.patience < 14 && d > .5) { this.patience += dt; if (!this.turn) this.face(to, .75); } // someone is standing with them, so they face them for a while
-    else { if (this.near === 0) this.patience = Math.max(0, this.patience - dt * .4); if (stands && !this.turn && !this.speech) this.face(this.stand!.yaw, this.near < .2 ? .12 : 3); if (this.seat && !sim.stands(this.seat)) this.left = 0; }
+if (step.along) this.work = sim.plays(step.along) ? step.do : 'listen'; const talks = this.speech && free; if (this.react && !talks && CLAPS.has(this.work)) { this.play(this.react.clip); } else if (!(this.hefts > 0)) this.play(talks ? stands ? this.carry ? 'idle' : this.speech!.line.id.length % 2 ? 'talk_a' : 'talk_b' : spot.pose === 'sit' ? 'sit_talk' : 'recline_talk' : this.work);
+    if (stands && free && (this.near > 1.1 || this.speech?.to === 'visitor') && this.patience < 14 && d > .5) { this.patience += dt; if (!this.turn && !(this.hefts > 0)) this.face(to, .75); } // someone is standing with them, so they face them for a while
+    else { if (this.near === 0) this.patience = Math.max(0, this.patience - dt * .4); if (stands && !this.turn && !this.speech && !(this.hefts > 0)) this.face(this.stand!.yaw, this.near < .2 ? .12 : 3); if (this.seat && !sim.stands(this.seat)) this.left = 0; }
     if (step.else && this.left > 1 && (sim.ticks + this.def.id.length * 7) % 60 === 0 && this.block.steps.some(s => !s.else && this.can(sim, s) && [s.at].flat().some(id => !sim.booked.has(id) && !!this.standAt(sim, sim.spots.get(id)!)))) this.left = .5;
-    const busy = this.speech || sim.talking(this) || this.turn || step.pair && this.left <= dt && this.expects(sim, step.pair, dt); if ((this.left -= dt) > 0 || busy) return; if (this.gone && !this.block.steps.some(s => s.at === spot.id)) { this.gone = false; this.held = 0; } if (this.step!.do.startsWith('play_')) sim.applaud(this);
+    const busy = this.hefts > 0 || this.speech || sim.talking(this) || this.turn || step.pair && this.left <= dt && this.expects(sim, step.pair, dt); if ((this.left -= dt) > 0 || busy) return; if (this.gone && !this.block.steps.some(s => s.at === spot.id)) { this.gone = false; this.held = 0; } if (this.step!.do.startsWith('play_')) sim.applaud(this);
     if (this.called) { /* sent for: off at once */ } else if (this.block.first && this.block === this.blockAt(sim.hours)) { // from the top of the list again; staying put if that is where the work is
       const i = this.order().find(k => { const s = this.block.steps[k], ids = [s.at].flat(); return this.can(sim, s) && (ids.includes(spot.id) || ids.some(id => !sim.booked.has(id) && !!this.standAt(sim, sim.spots.get(id)!))); }); if (i === undefined || this.block.steps[i].hold && step.hold) { this.left = 2; if (!step.else) this.work = stands ? 'idle' : this.work; return; }
       const s = this.block.steps[i]; if ([s.at].flat().includes(spot.id)) { this.index = i; this.step = s; this.carry = s.job ? '' : s.carry ?? ''; if (stands || spot.pose === 'climb') this.settle(sim); else this.left = this.long(); return; } }
@@ -207,7 +210,7 @@ if (step.along) this.work = sim.plays(step.along) ? step.do : 'listen'; const ta
     this.rise = clamp(1.3 - this.clipT / long * 1.6, 0, 1); this.follow(sim); if (this.clipT < long) return;
     const s = this.stand!; this.pos[0] = s.at[0]; this.pos[2] = s.at[2]; this.groundY = sim.floorAt(s.nav) ?? s.nav[1]; this.phase = 'undock'; this.play('idle');
   }
-  private undock(sim: Sim, dt: number) { const s = this.stand!; if (!this.glide(sim, s.nav, dt)) return; this.pos[1] = s.nav[1]; this.place(sim); this.phase = 'stand'; this.retry = 0; this.let(sim); }
+  private undock(sim: Sim, dt: number) { const s = this.stand!; if (this.hefts > 0) { this.slow(dt); return; } if (!this.glide(sim, s.nav, dt)) return; this.pos[1] = s.nav[1]; this.place(sim); this.phase = 'stand'; this.retry = 0; this.let(sim); }
   /** Seconds into a once-only clip as it should be drawn: getting up is sitting down played backwards. */
   get shown() { if (this.phase !== 'out') return this.clip === 'stow' ? this.clipT : Math.max(0, this.clipT); const long = this.clip === 'lie_down' ? LIE : this.spot && this.spot.pose !== 'stand' ? INTO[this.spot.pose].long : 0; return this.clip === 'lie_down' || this.clip === 'sit_down' || this.clip === 'get_on' || this.clip === 'climb' ? Math.max(0, long - this.clipT) : 0; }
 

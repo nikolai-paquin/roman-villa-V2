@@ -10,11 +10,12 @@ import type { Person } from '../engine/people.ts';
 import type { Hero } from './hero.ts';
 import { Motion, Pose, type ClipNote, type Hold, type Path } from './motion.ts';
 import { home } from '../home.ts';
+import { Handover } from './handover.ts';
 interface Held { o: THREE.Object3D; prop: string; p: THREE.Vector3; q: THREE.Quaternion; when?: [number, number]; path?: Path }
 /** Something worn that is no part of the figure's own file: a helmet, a sword at the hip. It lies in the file where it sits on the standing figure; `hang` is the place it swings from. */
 interface Worn { prop: string; bone: string; hang?: [number, number, number] }
 /** Where something that passes from the hand to the ground was last, and how far it has come on its way. */
-interface Passed { list: string; k: number; seen: number; p: THREE.Vector3; q: THREE.Quaternion; fp: THREE.Vector3; fq: THREE.Quaternion }
+interface Passed { list: string; k: number; seen: number; p: THREE.Vector3; q: THREE.Quaternion; fp: THREE.Vector3; fq: THREE.Quaternion; /** How the left hand last lay on the shield, seen from the shield. */ rel: { p: THREE.Vector3; q: THREE.Quaternion }; floor: boolean }
 
 type N = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 interface Family { file: string; far?: string; walkSpeed: number; clips: Record<string, ClipNote> }
@@ -31,6 +32,8 @@ const TAKE: Record<string, { shine: number; lift: number; colour: number }> = { 
 /** Off come helmet and sword for this, and stay off until the next watch. */
 const EASE = /^(sit|recline|sleep|lie_down|get_on|climb)/, ABED = /^(sleep|lie_down)/, WATCH = /^(guard|drill)$/, PASSES = new Set(['spear', 'shield', 'vine']);
 const MOVE = 'move';
+/** The middle of the bar a shield is held by, seen from the shield (tools/person/cast/gear.py). */
+const BAR = new THREE.Vector3(0, .6, .0205);
 
 /** One figure on screen. The simulation says where and why; this makes the body follow. */
 class Figure {
@@ -51,7 +54,7 @@ class Figure {
     this.r.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw)).multiply(new THREE.Quaternion().setFromAxisAngle(RIGHT, -pitch)).multiply(q.clone().invert()); b.quaternion.premultiply(inv.multiply(this.r).multiply(this.p)); b.updateMatrixWorld(true);
   }
   /** Starts afresh next time: nothing to blend from after being out of sight. */
-  forget() { this.fresh = true; this.passed.clear(); }
+  forget() { this.fresh = true; this.passed.clear(); this.handover?.stop(); }
   /** Two movements that hold the same thing: standing on guard has a hold on the spear of its own, so the arms are not also kept as they are for walking. */
   private shares(clip: string, load: string) { const of = (n: string) => [...this.family.clips[n]?.holds ?? [], ...this.family.clips[n]?.lies ?? []].filter(h => PASSES.has(h.prop)).map(h => h.prop), a = of(load); return a.length > 0 && of(clip).some(p => a.includes(p)); }
   update(who: Person, dt: number, loud: number) {
@@ -75,10 +78,12 @@ class Figure {
     if (this.carryK > .01 && this.carry) { const over = this.over ??= new Pose(J); over.copy(this.rest); motion.read('idle', 0, true, over); motion.read(this.carry, who.clipT, true, over); const pv = this.pelvis * 4, sp = this.spine * 4, k = this.carryK;
       this.q.fromArray(pose.q, pv).invert().multiply(this.s.fromArray(over.q, pv)).multiply(this.r.fromArray(over.q, sp)); this.p.fromArray(pose.q, sp).slerp(this.q, k).toArray(pose.q, sp); for (const j of this.upper) this.p.fromArray(pose.q, j * 4).slerp(this.q.fromArray(over.q, j * 4), k).toArray(pose.q, j * 4); }
     this.shown.copy(pose);
-    for (let j = 0; j < J; j++) { joints[j].quaternion.fromArray(pose.q, j * 4); joints[j].position.fromArray(pose.t, j * 3); } this.root.updateMatrixWorld(true);
+    for (let j = 0; j < J; j++) { joints[j].quaternion.fromArray(pose.q, j * 4); joints[j].position.fromArray(pose.t, j * 3); } this.root.updateMatrixWorld(true); if (this.handover?.on) this.handover.stoop(dt);
     this.face(who, dt, loud); this.hold(who, dt); if (this.worn.length) this.wear(who);
   }
   private over: Pose | null = null;
+  /** Setting the shield down or taking it up, for those who have one. */
+  private handover: Handover | null = null;
   /** Eyes lead and the head follows, turning from wherever the movement has it to whatever is being looked at. */
   private face(who: Person, dt: number, loud: number) {
     const h = this.bone.head; if (!h) return; h.getWorldQuaternion(this.q); this.root.getWorldQuaternion(this.p); this.q.premultiply(this.p.invert()).multiply(this.faceRest); const f = this.v.copy(AHEAD).applyQuaternion(this.q), yaw = Math.atan2(f.x, f.z), pitch = Math.asin(clamp(f.y, -1, 1)), w = who.attend, far = who.gaze;
@@ -100,10 +105,22 @@ class Figure {
   }
   /** A shield set down, a spear taken in another grip: it stays where it was and then goes over, instead of jumping. */
   private pass(h: Held, list: string, dt: number) {
-    const on = h.o.parent!, m = this.m.copy(this.root.matrixWorld).invert().multiply(on.matrixWorld); m.decompose(this.v, this.q, this.size); let w = this.passed.get(h.prop); if (!w) this.passed.set(h.prop, w = { list, k: 1, seen: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), fp: new THREE.Vector3(), fq: new THREE.Quaternion() });
+    const on = h.o.parent!, m = this.m.copy(this.root.matrixWorld).invert().multiply(on.matrixWorld); m.decompose(this.v, this.q, this.size); let w = this.passed.get(h.prop); if (!w) this.passed.set(h.prop, w = { list, k: 1, seen: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), fp: new THREE.Vector3(), fq: new THREE.Quaternion(), rel: { p: new THREE.Vector3(), q: new THREE.Quaternion() }, floor: on === this.root });
+    if (h.prop === 'shield') { this.shield(h, w, m, list, dt); w.seen = this.beat; return; }
     if (w.list !== list) { w.list = list; w.k = 0; w.fq.copy(this.q).invert().multiply(w.q); w.fp.copy(w.p).applyMatrix4(this.m2.copy(m).invert()); }
     if (w.k < 1) { w.k = Math.min(1, w.k + dt / .6); const k = w.k * w.k * (3 - 2 * w.k); h.o.position.copy(w.fp).lerp(h.p, k); h.o.quaternion.copy(w.fq).slerp(h.q, k); } else { h.o.position.copy(h.p); h.o.quaternion.copy(h.q); }
     w.p.copy(h.o.position).applyMatrix4(m); w.q.copy(this.q).multiply(h.o.quaternion); w.seen = this.beat;
+  }
+  /** The shield goes between the fist behind it and the ground beside him, or is swung round in the fist. `m` is what it hangs from, seen from the body. */
+  private shield(h: Held, w: Passed, m: THREE.Matrix4, list: string, dt: number) {
+    const floor = h.o.parent === this.root, over = this.handover ??= new Handover(this.root), hand = this.root.getObjectByName('hand_l')!;
+    if (w.list !== list) { const was = { p: w.p, q: w.q }; if (floor !== w.floor) over.begin(floor, was, w.rel); else { w.k = 0; w.fq.copy(this.q).invert().multiply(w.q); w.fp.copy(BAR).applyQuaternion(w.q).add(w.p).applyMatrix4(this.m2.copy(m).invert()); } w.list = list; w.floor = floor; }
+    if (over.on) { over.carry({ p: h.p, q: h.q }, w); this.m2.copy(this.root.matrixWorld).invert().multiply(h.o.parent!.matrixWorld).invert().multiply(new THREE.Matrix4().compose(w.p, w.q, this.size.set(1, 1, 1))).decompose(h.o.position, h.o.quaternion, this.size); h.o.updateMatrixWorld(true); }
+    else {
+      h.o.position.copy(h.p); h.o.quaternion.copy(h.q); if (w.k < 1) { w.k = Math.min(1, w.k + dt / .6); const k = w.k * w.k * (3 - 2 * w.k), v = this.v.copy(BAR).applyQuaternion(h.q).add(h.p); h.o.quaternion.copy(w.fq).slerp(h.q, k); h.o.position.copy(BAR).applyQuaternion(h.o.quaternion).negate().add(v.lerpVectors(w.fp, v, k)); } // the bar stays in the fist
+      w.p.copy(h.o.position).applyMatrix4(m); w.q.copy(this.q).multiply(h.o.quaternion); over.keep();
+    }
+    this.m2.copy(this.root.matrixWorld).invert().multiply(hand.matrixWorld).premultiply(new THREE.Matrix4().compose(w.p, w.q, this.size.set(1, 1, 1)).invert()).decompose(w.rel.p, w.rel.q, this.size);
   }
   private readonly m2 = new THREE.Matrix4(); private readonly size = new THREE.Vector3();
   /** Helmet and sword belong to the watch: they come off to eat, sit and sleep. The sword swings a little with the leg beside it. */
