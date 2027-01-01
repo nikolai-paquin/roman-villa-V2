@@ -107,11 +107,13 @@ tune('music', 100, v => v ? `${v}%` : 'Off', v => ears.level('music', (v / 100) 
 { const c = $<HTMLInputElement>('captions'); c.checked = captions = choices.captions !== 0; c.onchange = () => { captions = c.checked; choices.captions = +captions; write(CHOICES, choices); }; const o = $<HTMLInputElement>('offer'); o.checked = notes.offer = choices.offer !== 0; o.onchange = () => { notes.offer = o.checked; choices.offer = +notes.offer; write(CHOICES, choices); }; }
 const hours = $<HTMLInputElement>('hours'); hours.oninput = () => (sim.hours = +hours.value % 24); hours.onchange = () => { sim.setHours(+hours.value % 24); sounds?.cut(); hours.blur(); };
 /** 1 is full sharpness. It drops when the picture gets slow and comes back when there is room again. */
-const finest = phone ? .8 : 1; let sharp = finest, easy = 0, slow = 0;
+const finest = phone ? .8 : 1, /** More than one dot for each point of the page is a luxury: it goes first, in small steps, as soon as the picture is not quite fluent. */ plenty = () => phone ? 1 : 1 / Math.max(1, Math.min(devicePixelRatio, quality === 'full' ? 1.5 : 1)); let sharp = finest, easy = 0, slow = 0, wait0 = 8, rose = 1e9;
 const keepUp = (fps: number) => {
   if (document.hidden || !document.hasFocus()) { easy = slow = 0; return; }
-  if (fps < 33) { easy = 0; if (++slow < 2) return; slow = 0; if (sharp > .55) { sharp = Math.max(.52, sharp * .86); resize(); pauses?.say('less sharp', { fps, sharp: r2(sharp), place: sim.roomName(), at: [r2(sim.pos[0]), r2(sim.pos[2])] }); } else if (!lighter && fps < 28) { try { localStorage.setItem(KEY, 'yes'); } catch { /* private window */ } hint = 'This computer is working hard. Reload the page for a lighter picture.'; setTimeout(() => (hint = ''), 9000); } }
-  else { slow = 0; if (fps > 52 && sharp < finest && ++easy >= 8) { easy = 0; sharp = Math.min(finest, sharp / .86); resize(); } }
+  rose++; const less = (by: number, floor: number) => { easy = slow = 0; if (rose < 20) wait0 = Math.min(90, wait0 * 2); /* it had come back too soon */ sharp = Math.max(floor, sharp * by); resize(); pauses?.say('less sharp', { fps, sharp: r2(sharp), place: sim.roomName(), at: [r2(sim.pos[0]), r2(sim.pos[2])] }); };
+  if (fps >= 33 && fps < 50 && sharp > plenty() + .01) { if (++slow >= 3) less(.9, plenty()); return; }
+  if (fps < 33) { easy = 0; if (++slow < 2) return; slow = 0; if (sharp > .55) less(.86, .52); else if (!lighter && fps < 28) { try { localStorage.setItem(KEY, 'yes'); } catch { /* private window */ } hint = 'This computer is working hard. Reload the page for a lighter picture.'; setTimeout(() => (hint = ''), 9000); } }
+  else { slow = 0; if (fps > 56 && sharp < finest && ++easy >= wait0) { easy = rose = 0; sharp = Math.min(finest, sharp / .9); resize(); } }
 };
 const resize = () => { view.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, quality === 'full' || phone ? 1.5 : 1) * sharp); lens(); }; addEventListener('resize', resize); resize();
 

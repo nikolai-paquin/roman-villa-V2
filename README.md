@@ -84,6 +84,8 @@ Only what can be seen gets drawn. `src/engine/sight.ts` works out which rooms ar
 
 Three savings to keep in mind when adding to it. Things far off sit on a layer of their own (`AFAR` in `src/render/hero.ts`), which the pass for soft corner shade leaves out. Fine shadows are drawn only for the parts of the house you are near. And `steady` in `src/render/view.ts` keeps the shade and shadow passes still while something new is being prepared; without it every loading room makes the whole picture stutter for as long as it loads.
 
+Four more, for everything large or out of doors. `src/render/veil.ts` asks, a few things with every picture, whether the walls of the house hide a thing from where the visitor stands and from a few steps to each side, and leaves it out if they do; large shapes are cut into squares first, so that this is worth asking. `src/render/still.ts` keeps three.js from sending the settings of things that never move to the graphics chip again and again. `LeanShadow` in `src/render/sun.ts` redraws near shadows every second picture and far ones twice a second. And bushes more than some ten metres away show a third of their leaves, each a little larger. None of this may change what one sees: switch `hidden`, `still.on` and `LeanShadow.sparing` off in the page's console and compare.
+
 The visitor starts on the road, so the large pictures and the baked light of the main rooms are fetched last. Until they are in, plain colours stand in (`INDOORS` and `indoors` in `src/render/hero.ts`; the same list is in `tools/weigh.mjs`). Someone who left off inside the house waits for them.
 
 ## Gardens and land

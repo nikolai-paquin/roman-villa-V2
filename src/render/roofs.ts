@@ -59,7 +59,7 @@ export class Roofs {
         for (const [p, q] of runs) { if (q - p < .3) continue; const count = Math.max(1, Math.round((q - p) / .5)), long = (q - p) / count, side = unit(cross(d, out)), real = unit(cross(side, d)); const o: P3 = real[1] < 0 ? [-real[0], -real[1], -real[2]] : real; for (let i = 0; i < count; i++) { const v = p + i * long, k = hash(v * 3.1, a[0] + a[2]), at = add(add(a, d, v), o, -.02 + k * .01); round(pile(near, at), at, d, o, long + .05, .13, .108, .014, 0, .74 + .36 * k, k, 7, true); } for (let v = p; v < q - .05; v += 6) { const at = add(add(a, d, v), o, -.015); round(pile(far, at), at, d, o, Math.min(6, q - v), .125, .12, 0, 0, .9, 0, 3, false); } } }
     }
     for (const [k, g] of near) { const f = far.get(k), a = new THREE.Mesh(g.geometry(), first), b = new THREE.Mesh((f ?? new Pile()).geometry(), first); for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; this.group.add(m); } b.castShadow = false; b.layers.set(AFAR); this.chunks.push({ mid: a.geometry.boundingSphere!.center.clone(), near: a, far: b }); }
-    this.group.traverse(o => { o.matrixAutoUpdate = false; });
+    this.group.traverse(o => { o.matrixAutoUpdate = false; o.static = true; });
   }
   get triangles() { return this.chunks.reduce((n, c) => n + c.near.geometry.index!.count / 3, 0); }
   /** Puts fired clay on once its picture has arrived. Roofs lie in the open air, so they take plain sun and sky. */

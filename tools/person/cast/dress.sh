@@ -9,5 +9,6 @@ fi
 only=(); grep -q "\"$1\".*GUARD" cast/garb.py && only=(idle walk turn_left turn_right listen talk_a talk_b sit sit_down sit_eat sit_talk sit_sew get_on lie_down sleep arms stick guard command drill)      # a guard is fitted to what guards do
 if [ "$2" = wool ]; then ck python3 cast/mail.py; grep -q "\"$1\".*medals=True" cast/garb.py && ck python3 cast/medals.py; fi; [ ${#only} -gt 0 ] && ck python3 cast/wool.py
 ck cast/go.sh "$1" b_layer.py $only
-lim=6800; grep -A0 "\"$1\"" cast/garb.py | grep -q 'shoes="bare"' && lim=8800; ck ./run.sh reduce.py limbs_cut $lim limbs_house; [ "$2" = wool ] || ck ./run.sh bake_ao.py; ck python3 11_cloth_tex.py garment
+lim=6800; grep -A0 "\"$1\"" cast/garb.py | grep -q 'shoes="bare"' && lim=8800; hands=(); [ ${#only} -gt 0 ] && { lim=3000; hands=(hands=2000); }      # a guard's hands are seen from near, round a spear or a shield's edge: they keep two thirds of their triangles
+ck ./run.sh reduce.py limbs_cut $lim limbs_house $hands; [ "$2" = wool ] || ck ./run.sh bake_ao.py; [ ${#hands} -gt 0 ] && ck python3 cast/hands.py; ck python3 11_cloth_tex.py garment
 ck python3 cast/export.py "$1"; (cd "$R" && node tools/person/cast/pack_cast.mjs "$1" 2>&1 | grep "PACKED\|KB:\|Error" | cut -c1-700); python3 cast/people.py

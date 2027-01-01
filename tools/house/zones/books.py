@@ -130,7 +130,6 @@ x0,z0,x1,z1=edges('library'); hx,hz=64,33.5
 q=carpet_floor('library',None,rim=.55,border=.5,f=lambda r,a,l:(r/l*round(l/.25)*.25,1-a/.5)); P=(hx+9.1,hz+38.7,hx+12.9,hz+41.9); R=grow(P,.24)
 for a in ((q[0],q[1],R[0],q[3]),(R[2],q[1],q[2],q[3]),(R[0],q[1],R[2],R[1]),(R[0],R[3],R[2],q[3])): pave('mosaic_white',a,0,(.93,.9,.84))
 ringfloor('mosaic_wave',R,P,0,lambda r,a,l:(r/l*round(l/.96),1-a/.24)); w,d=P[2]-P[0],P[3]-P[1]; flat('sectile',(P[0],0,P[3]),E1,(0,0,-1),w,d,(.3-(w/2)%1.2,.3-(d/2)%1.2),(.86,.84,.8))
-chips(grow(q,-.1),420,R)
 cornice('library',3.78,CORN2)
 for i in range(5): # painted main beams on the cornice, smaller joists above them
     c=x0+1+2*i; t=vary((.5,.33,.25),.08); box('wood_beam',(c-.13,3.905,z0),(c+.13,4.2,z1),.014,t,2,('+y','-z','+z')); box('stucco',(c-.075,3.898,z0+.09),(c+.075,3.91,z1-.09),.003,(.17,.3,.35),2,('+y',),dens=.5)

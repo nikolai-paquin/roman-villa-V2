@@ -19,7 +19,7 @@ export class Thin {
     for (let i = 0; i < n && this.list.length; i++) {
       const e = this.list[this.at = (this.at + 1) % this.list.length], { o } = e, mask = o.layers.mask; if (mask === this.layer) { e.thin = true; e.gone = false; } else if (mask === e.full) e.thin = e.gone = false; else if (!(e.gone && !mask)) continue; // put away or being made ready
       const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) this.p.setFromMatrixPosition(s.skeleton.bones[0].matrixWorld); else this.p.copy(e.mid).applyMatrix4(o.matrixWorld);
-      const d = this.p.distanceTo(eye), far = d > Math.max(10, e.r * 40) * (e.thin ? .92 : 1), gone = d > (e.trim ? 16 : Math.max(12, e.r * 330)) * (e.gone ? .92 : 1); e.thin = far; e.gone = gone; o.layers.mask = gone ? 0 : far ? this.layer : e.full;
+      const d = this.p.distanceTo(eye), far = d > Math.max(9, e.r * 24) * (e.thin ? .92 : 1), gone = d > (e.trim ? 16 : Math.max(12, e.r * 330)) * (e.gone ? .92 : 1); e.thin = far; e.gone = gone; o.layers.mask = gone ? 0 : far ? this.layer : e.full;
     }
   }
   /** For a picture taken from somewhere else everything is itself again. Gives back how to undo that. */

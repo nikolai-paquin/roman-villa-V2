@@ -9,7 +9,7 @@ SX=hx+45.42; O=(x0,z0,SX,z1); A=grow(O,-.16); B=grow(A,-.42); ringfloor('mosaic_
 P=(B[0]+.12,hz+20.75,B[2]-.12,hz+24.35); R=grow(P,.12)
 for a in ((B[0],B[1],B[2],R[1]),(B[0],R[3],B[2],B[3])): pave('cocciopesto',a,0,(1,.92,.86))
 ringfloor('mosaic_border',R,P,0,thin); w,d=P[2]-P[0],P[3]-P[1]; flat('sectile',(P[0],0,P[3]),E1,(0,0,-1),w,d,(.3-(w/2)%1.2,.3-(d/2)%1.2),(.88,.86,.82))
-pave('mosaic_white',(x0-.05,z0-.05,SX+.05,z1+.05),-.004,dens=.3); chips((B[0],B[1],B[2],R[1]),150); chips((B[0],R[3],B[2],B[3]),150)
+pave('mosaic_white',(x0-.05,z0-.05,SX+.05,z1+.05),-.004,dens=.3)
 n=30; C=[z0+(z1-z0)*i/n+(rnd.uniform(-.12,.12) if 0<i<n else 0) for i in range(n+1)]
 for a,b in zip(C,C[1:]): box('marble',(SX,-.06,a+.002),(x1+.05,rnd.uniform(.001,.004),b-.002),.008,vary((.9,.84,.75),.09),2,('-y',))
 

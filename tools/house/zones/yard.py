@@ -160,7 +160,7 @@ owall=limes((.98,.92,.82),(.6,.47,.34),.55,21,3.8,.5,dirt=.42); osz=lambda a,y:.
 skin('z',30,-1,33.5,53.5,-.32,T_,owall,holes_in([(35.6,.5,1.6,.6),(39.6,2.2,.9,.55),(43.8,.4,1.3,.5),(46.7,2.7,.6,.4),(51.8,.8,.9,.8),(50,3.2,.8,.25)],21),size=osz,seed=21,dens=.45,least=.25)
 skin('z',30,-1,53.5,58.5,-.32,4.83,limes((1.,.95,.86),(.6,.47,.34),.5,22,4.8,.4),holes_in([(53.7,4.1,.4,.35),(57.1,4.25,.7,.2)],22),size=osz,seed=22,dens=.6,holes=[(54,58,-1,3.4)])
 skin('z',30,-1,58.5,78.5,-.32,T_,owall,holes_in([(60.4,.5,1.1,.55),(63.6,2.6,.7,.4),(68.6,.4,1.5,.5),(72.2,1.9,.9,.7),(76.2,.5,1.2,.7)],23),size=osz,seed=23,dens=.45,least=.25)
-skin('x',33.5,-1,30,64,-.32,T_,owall,holes_in(ragged(31,63,6,24),24),size=lambda a,y:.7 if y<.7 else 1.2,seed=24,dens=.4,least=.35,root=1.4); skin('x',78.5,1,30,64,-.32,T_,owall,holes_in(ragged(31,63,6,25),25),size=lambda a,y:.7 if y<.7 else 1.2,seed=25,dens=.4,least=.35,root=1.4)
+skin('x',33.5,-1,30,64,-.32,T_,owall,holes_in(ragged(31,63,6,24),24),size=lambda a,y:.7 if y<.7 else 1.2,seed=24,dens=.4,least=.35,root=1.4); skin('x',78.5,1,30,64,-.32,T_,owall,holes_in(ragged(31,63,6,25),25),size=lambda a,y:.7 if y<.7 else 1.2,seed=25,dens=.4,least=.35,root=1.4,holes=[(40,40.8,1.8,2.5)]) # the barn's back window
 # ---- squared stones at the corners and the openings
 for x,z,sx,sz in ((30,33.5,-1,-1),(30,78.5,-1,1),(34.5,54,1,1),(34.5,58,1,-1)): quoins(x,z,-.3 if x==30 else -.03,3.6 if x==30 else 3.5,sx,sz)
 for z,s in ((54,-1),(58,1)): jambstones('z',30,-1,z,s,-.3,3.4,.62,.4,.38)

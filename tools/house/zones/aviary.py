@@ -19,6 +19,9 @@ for o in SH['openings']:
     if abs(z-33.5)>.1: continue
     s,h=o.get('sill') or 0,o['head']; timber((x-.24,h+.09,33.47),(x+w+.24,h+.09,33.47),.12,.18,vary((.62,.5,.4),.12),'oldwood',.014,dens=.8)
     if s: box('marble',(x-.14,s-.09,33.38),(x+w+.14,s,33.52),.014,vary(LIMES,.1),0,('+z',))
+    if not s: # the garden door at the end of the terrace walk: dressed stones up both sides and a worn threshold
+        for e,o_ in ((x,-1),(x+w,1)): jambstones('x',33.5,-1,e,o_,0,h,deep=.1)
+        doorstones((x,.021,33.44),(x+w,.021,33.98)); continue
     for a in (x-.11,x+w): box('limewash',(a,s,33.44),(a+.11,h,33.5),.012,(1,.93,.8),1,('+z',))
 coping('x',66,105.5,7,7.5,3.2); coping('z',7.55,33.4,66,66.5,3.2); coping('z',7.55,33.4,105,105.5,3.2); coping('x',80.7,102,21.7,22.1,3.2)
 reveal('z',24,25.3,105,105.5,0,2.2,sill='marble'); reveal('z',20,21.3,66,66.5,0,2.2,sill='marble')

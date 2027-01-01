@@ -37,6 +37,7 @@ Every script takes clip names, so `python3 23_work.py stir` makes one again; all
 
 - `motion.py` curves, solver, checks, saving; `poses.py` ways of standing, sitting and moving the hands; `grips.py` how each thing sits in the hand.
 - Grips are found on the real skin and kept in `sources/person/grips.npz`. After changing a thing's thickness: `python3 grips.py out.png <name>`, then make the clips that use it again.
+- The guards' grips (spear, sticks, practice sword, shield bar, shield rim) come from `fist.py`, which fits the whole hand at once, thumb over the fingers, from the starting answers in `fist_near.json`. `cast/hands.py` paints their knuckle folds, nails, palm lines and the change from hand to forearm over the skin pictures; `cast/dress.sh` runs it for guards. After packing, run `node tools/person/slim.mjs public/house/people/clips_tunic.glb`.
 - To look: `python3 sheet.py stir out.png n=10 az=-35,60`; `close=r` shows a hand, `with=sit:0,-.5` adds a second person.
 - `PYTHONPATH=tools/proof python3 tools/house/held.py` prints the size and triangle count of each thing.
 

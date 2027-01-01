@@ -96,7 +96,7 @@ for w,h,d,p in each('table'):
     for i in range(4): rope((-.06+i*.012,h+.006,.215+i*.004),(-.0+i*.012,h+.006,.235-i*.005),.0014,0,'bronze',(1.4,1.2,.8),1,4)   # hairpins
 for w,h,d,p in each('cupboard'): cupboard(w,h,d,(.48,.31,.23),(1.2,1,.7)); basket(.17,.2,-.32,h,0); pile(.4,.34,3,h,.1,0,dyes=((.45,.62,.6),(1,.93,.8),(.75,.35,.28))); pot('jug',.46,h,0,.9)
 # ---------------------------------------------------------------- children's room
-R=edges('children'); x0,z0,x1,z1=R; q=carpet_floor('children',None,rim=.3,border=.46,f=lambda r,a,l:(r/l*round(l/.23)*.25,1-a/.46)); pave('mosaic_white',q,0,(1,.95,.86)); chips(q,300)
+R=edges('children'); x0,z0,x1,z1=R; q=carpet_floor('children',None,rim=.3,border=.46,f=lambda r,a,l:(r/l*round(l/.23)*.25,1-a/.46)); pave('mosaic_white',q,0,(1,.95,.86))
 sweep('stucco',ring_in(x0,z0,x1,z1,3.62),CORN,True,(1,.96,.88)); pave('stucco',R,3.985,(.16,.27,.36)); k.groups[(Z,'stucco',True,False)]['f'][-1]=k.groups[(Z,'stucco',True,False)]['f'][-1][::-1]; SC=len(k.charts)-1 # a night-blue ceiling, facing down
 sweep('stucco',ring_in(x0+.17,z0+.17,x1-.17,z1-.17,3.885),[(0,0),(.05,.0),(.06,.03),(.09,.05),(.1,.1),(0,.1)],True,(.93,.66,.3))
 for i in range(11): # gilt stars

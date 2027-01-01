@@ -1,3 +1,4 @@
+import { ease } from './ease.ts';
 import * as THREE from 'three/webgpu';
 import { cameraViewMatrix, float, length, mix, mx_noise_float, mx_worley_noise_vec2, normalView, positionLocal, positionViewDirection, positionWorld, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type { Person } from '../engine/people.ts';
@@ -17,11 +18,15 @@ const jig = (i: number, k = 1) => (Math.sin(i * 12.9898 * k) * 43758.5453 % 1 + 
 /** Copies of one object made of several parts. */
 class Many {
   readonly meshes: THREE.InstancedMesh[]; private n = 0; private readonly o = new THREE.Object3D(); private was = -1;
-  constructor(parts: Parts, count: number, mat: (name: string) => THREE.Material, into: THREE.Object3D) { this.meshes = parts.map(p => { const m = new THREE.InstancedMesh(p.geometry, mat(p.material), count); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.layers.set(1); into.add(m); return m; }); }
-  start() { this.n = 0; }
-  put(x: number, y: number, z: number, turn: number, on?: THREE.Matrix4, scale = 1) { const o = this.o; o.position.set(x, y, z); o.rotation.set(0, turn, 0); o.scale.setScalar(scale); o.updateMatrix(); if (on) o.matrix.premultiply(on); for (const m of this.meshes) m.setMatrixAt(this.n, o.matrix); this.n++; }
-  end() { for (const m of this.meshes) { m.count = this.n; m.visible = this.n > 0; m.instanceMatrix.needsUpdate = true; } this.was = this.n; }
+  constructor(parts: Parts, count: number, mat: (name: string) => THREE.Material, into: THREE.Object3D) { this.meshes = parts.map(p => { const m = new THREE.InstancedMesh(p.geometry, mat(p.material), count); m.castShadow = m.receiveShadow = true; m.boundingSphere = this.ball; m.count = 0; m.layers.set(1); into.add(m); return m; }); for (const m of this.meshes) { m.geometry.computeBoundingSphere(); const s = m.geometry.boundingSphere!; this.reach = Math.max(this.reach, s.center.length() + s.radius); } }
+  /** All of them together lie in here. */ private readonly ball = new THREE.Sphere(); private readonly span = new THREE.Box3(); private readonly at = new THREE.Vector3(); private reach = 0;
+  start() { this.n = 0; this.span.makeEmpty(); }
+  put(x: number, y: number, z: number, turn: number, on?: THREE.Matrix4, scale = 1) { const o = this.o; o.position.set(x, y, z); o.rotation.set(0, turn, 0); o.scale.setScalar(scale); o.updateMatrix(); if (on) o.matrix.premultiply(on); this.span.expandByPoint(this.at.setFromMatrixPosition(o.matrix)); for (const m of this.meshes) m.setMatrixAt(this.n, o.matrix); this.n++; }
+  end() { if (this.n) { this.span.getBoundingSphere(this.ball); this.ball.radius += this.reach; } for (const m of this.meshes) { m.count = this.n; m.visible = this.n > 0 && !this.hidden(); m.instanceMatrix.needsUpdate = true; } this.was = this.n; }
   get shown() { return this.was; }
+  /** Do walls stand before all of them? */
+  private hidden() { const b = this.span, r = this.reach; if (!Many.behind || ease.phone) return false; for (const x of [b.min.x - r, (b.min.x + b.max.x) / 2, b.max.x + r]) for (const z of [b.min.z - r, (b.min.z + b.max.z) / 2, b.max.z + r]) for (const y of [b.min.y + .1, b.max.y + r]) if (!Many.behind(x, y, z)) return false; return true; }
+  /** Is this point out of sight behind walls? */ static behind: ((x: number, y: number, z: number) => boolean) | null = null;
 }
 
 interface Stream { mesh: THREE.Mesh; on: N; now: number }
@@ -31,7 +36,7 @@ export class HarvestView {
   private body: THREE.Object3D | null = null; private readonly wheels: THREE.Object3D[] = []; private full: Many | null = null; private empty: Many | null = null; private readonly lie = new THREE.Object3D();
   private press: { beam: THREE.Object3D; drum: THREE.Object3D; rope: THREE.Object3D; bags: THREE.Object3D[]; chocks: THREE.Object3D[]; boards: THREE.Object3D; angle: number; turn: number; from: number | null; stage: number }[] = []; private readonly level = new Map<string, { o: THREE.Object3D; y: number }>(); private readonly streams = new Map<string, Stream>();
   /** What the visitor carries, held low in view. */ readonly held = new THREE.Group(); private heldAs = '';
-  constructor(sim: Sim, hero: Hero) { this.sim = sim; this.hero = hero; this.group.name = 'harvest'; this.berries(); }
+  constructor(sim: Sim, hero: Hero, behind: typeof Many.behind = null) { Many.behind = behind; this.sim = sim; this.hero = hero; this.group.name = 'harvest'; this.berries(); }
   private make(name: string) { const parts = this.hero.loose.get(name) as Parts | undefined; if (!parts) return null; const g = new THREE.Group(); for (const p of parts) { const m = new THREE.Mesh(p.geometry, this.mat(p.material)); m.castShadow = m.receiveShadow = true; g.add(m); } g.name = name; return g; }
 
   // ---- the cart

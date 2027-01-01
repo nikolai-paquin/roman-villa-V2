@@ -204,14 +204,6 @@ def carpet_floor(room,field,rim=.4,border=.75,tint=(1,1,1),edge='mosaic_border',
     O=edges(room); ringfloor('mosaic_white',O,grow(O,-rim),0,mw); ringfloor(edge,grow(O,-rim),grow(O,-rim-border),0,f); q=grow(O,-rim-border); bed('mosaic_white',room)
     if field: pave(field,q,0,tint)
     return q
-def chips(rect,count,hole=None,size=(.006,.013)):
-    """Pieces of coloured marble let into a floor."""
-    STN=[(.56,.3,.22),(.76,.6,.38),(.42,.48,.42),(.26,.25,.25),(.42,.31,.33),(.72,.66,.56),(.48,.5,.52)]; placed=[]; tries=0
-    while len(placed)<count and tries<count*40:
-        tries+=1; cx,cz,r=rnd.uniform(rect[0]+.1,rect[2]-.1),rnd.uniform(rect[1]+.1,rect[3]-.1),rnd.uniform(*size)
-        if (hole and hole[0]-r<cx<hole[2]+r and hole[1]-r<cz<hole[3]+r) or any(math.hypot(cx-a,cz-b)<r+c+.12 for a,b,c in placed): continue
-        placed.append((cx,cz,r)); m=4; t0=rnd.uniform(-.2,.2); pts=[(cx+r*rnd.uniform(.88,1.1)*math.cos(t0+i/m*6.283),cz+r*rnd.uniform(.88,1.1)*math.sin(t0+i/m*6.283)) for i in range(m)]; ch=k.chart(Z,2.4*r,2.4*r)
-        k.poly(Z,'marble',[(a,.003,b) for a,b in pts],[(a/.8+cx,b/.8) for a,b in pts],[(ch,a-cx+1.2*r,b-cz+1.2*r) for a,b in pts],vary(rnd.choice(STN),.12),E2)
 def column(x,z,H,r=.243,foot=(.5,.14,.1),shaft=CREAM,FL=20,plinth=True):
     """Fluted stucco column with a smooth painted foot, as in the inner garden. H = where it meets the beam."""
     s=r/.243; q=lambda P:[(a*s,b) for a,b in P]

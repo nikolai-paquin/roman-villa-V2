@@ -65,6 +65,8 @@ skin('x',78.5,1,64,110.1,-.3,5.46,HW,holes_in([(68.2,3.6,.9,.6),(80.5,.5,1.3,.5)
 eave('x',78.5,1,64,110.1,5.45,.5,.38,.6)
 for a0,a1,s,h in ((72,73.2,1.5,3.3),(76.4,77.6,1.5,3.3),(93.2,94.1,1.9,2.9),(100,101.5,1.2,3.4)): # the house windows from outside: a sill of brick, a lintel of oak
     slabrow('x',a0-.12,a1+.12,78.3,78.62,s-.09,s,1.4,seed=int(a0)); timber((a0-.22,h+.075,78.47),(a1+.22,h+.075,78.47),.14,.17,OAKW,'oldwood',.012,segs=2); [box('brick',(a0-.0+q,s-.15,78.45),(a0+q+.09,s-.09,78.56),.005,vary((.95,.8,.7),.12),0,('-z',),dens=.5) for q in lines(0,a1-a0-.1,.3)]
+for e,o_ in ((107.2,-1),(108.5,1)): jambstones('x',78.5,1,e,o_,0,2.4,deep=.1) # the garden door at the end of the terrace walk
+timber((106.94,2.49,78.53),(108.76,2.49,78.53),.12,.18,OAKW,'oldwood',.014,segs=2); doorstones((107.2,.021,78.02),(108.5,.021,78.56))
 coping('x',65.95,105.55,100,100.5,2.4); coping('z',78.5,99.93,66,66.5,2.4); coping('z',78.5,99.93,105,105.5,2.4)
 for x0,s in ((66.,-1),(105.,1)): # the two gates
     reveal('z',88,89.3,x0,x0+.5,0,2.1,tint=(.88,.8,.64)); [jambstones('z',f,sg,a,o,0,2.1,deep=.16) for f,sg in ((x0,-1),(x0+.5,1)) for a,o in ((88,-1),(89.3,1))]; [timber((f,2.19,87.72),(f,2.19,89.58),.1,.18,vary(OAKW,.1),'oldwood',.012,segs=2,up=E2) for f in (x0+.03,x0+.47)]

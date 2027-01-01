@@ -191,14 +191,6 @@ for a in ((IN[0],IN[1],BD[0],IN[3]),(BD[2],IN[1],IN[2],IN[3]),(BD[0],IN[1],BD[2]
 ringfloor('A','mosaic_border',BD,KB,0,lambda r,a,ln:(r/1.5,1-(a+.03)/.75))
 k.sweep('A','marble',ring_out(px0,pz0,px1,pz1,0),[(-.035,-.05),(-.035,.045),(-.02,.06),(.0,.068),(.05,.068),(.065,.055),(.2,.05),(.24,.035),(.27,.03),(.3,.0)][::-1],True,STONE)
 k.flat('A','marble',(px0,-.35,pz1),E1,(0,0,-1),pw,pd,(0,0),(.82,.8,.74))
-STN=[(.62,.24,.17),(.83,.62,.32),(.37,.48,.4),(.2,.2,.21),(.4,.24,.3),(.72,.66,.56),(.45,.5,.55)]
-placed=[]
-while len(placed)<170: # pieces of coloured marble let into the white floor
-    cx,cz,r=rnd.uniform(IN[0]+.1,IN[2]-.1),rnd.uniform(IN[1]+.1,IN[3]-.1),rnd.uniform(.02,.062)
-    if BD[0]-r-.05<cx<BD[2]+r+.05 and BD[1]-r-.05<cz<BD[3]+r+.05: continue
-    if any(math.hypot(cx-a,cz-b)<r+c+.12 for a,b,c in placed): continue
-    placed.append((cx,cz,r)); m=rnd.choice((4,4,5,5,6)); t0=rnd.uniform(0,6.28); pts=[(cx+r*rnd.uniform(.75,1.15)*math.cos(t0+i/m*6.283),cz+r*rnd.uniform(.7,1.1)*math.sin(t0+i/m*6.283)) for i in range(m)]; ch=k.chart('A',2.4*r,2.4*r); t=k.vary(rnd.choice(STN),.12)
-    k.poly('A','marble',[(a,.0016,b) for a,b in pts],[(a/.8+cx,b/.8) for a,b in pts],[(ch,a-cx+1.2*r,b-cz+1.2*r) for a,b in pts],t,E2)
 
 # a bed just below each floor, so no crack between pieces can show daylight
 for at,mat,r,t in [('A','mosaic_white',(x0,z0,px0,z1),(1,1,1)),('A','mosaic_white',(px1,z0,x1,z1),(1,1,1)),('A','mosaic_white',(px0,z0,px1,pz0),(1,1,1)),('A','mosaic_white',(px0,pz1,px1,z1),(1,1,1))]+[('A','mosaic_white',(q[0],q[1],q[0]+q[2],q[1]+q[3]),(1,1,1)) for q in (Rk['entry'],Rk['tablinum'])]: k.flat(at,mat,(r[0]-.1,-.004,r[3]+.1),E1,(0,0,-1),r[2]-r[0]+(.2 if mat else 0),r[3]-r[1]+.2,(r[0],-r[3]),t,dens=.4)

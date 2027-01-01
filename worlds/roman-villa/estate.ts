@@ -351,8 +351,8 @@ block('cyl', AVIARY.x, 0, AVIARY.z, AVIARY.pond * 2, AVIARY.table, AVIARY.pond *
 for (const x of [84.5, 88.5, 92.5, 96.5, 100.4]) for (const z of [12.85, 16.35]) block('cyl', x, 0, z, .5, .5, .5, '#b5653c', { look: 'pot' });
 // Gardens: low lattice round the roses, herms by the paths, the fountain
 for (const [x, z, w, d] of parterres.map(r => [r[0] + 2.25, r[1] + 2.65, r[2] - 4.5, r[3] - 5.3])) for (const [a, b, l, m] of [[x + w / 2, z, w, .05], [x + w / 2, z + d, w, .05], [x, z + d / 2, .05, d], [x + w, z + d / 2, .05, d]]) block('box', a, 0, b, l, .5, m, wood, { look: 'rosefence' });
-for (const [x, z] of [[121.6, 43], [121.6, 69], [127, 43], [127, 69]]) block('box', x, 0, z, .42, 1.5, .36, stone, { model: 'herm', rotY: x < 124 ? Math.PI / 2 : -Math.PI / 2 });
-block('cyl', 124.3, 0, 56, .62, .72, .62, stone, { look: 'pedestal' }); block('box', 124.3, .72, 56, .5, .95, .5, bronze, { model: 'dolphin', rotY: Math.PI, solid: false });
+for (const [x, z] of [[121.6, 43], [121.6, 69], [127, 43], [127, 69]]) block('box', x, 0, z, .36, 1.5, .54, stone, { model: 'herm', rotY: x < 124 ? Math.PI / 2 : -Math.PI / 2 });
+block('cyl', 124.3, 0, 56, .62, .72, .62, stone, { look: 'pedestal' }); block('box', 124.3, .72, 56, .53, .95, .41, bronze, { model: 'dolphin', rotY: Math.PI, solid: false });
 for (const z of [52.3, 59.7]) block('cyl', 138.7, 0, z, .8, 1.05, .8, stone, { model: 'gardenkrater' });
 for (const z of [38, 46, 66, 74]) block('box', 111, 0, z, .45, .45, 1.8, stone, { look: 'gardenbench' });
 beds.forEach((r, i) => block('box', r[0] + r[2] / 2, .32, r[1] + r[3] / 2, r[2] - .5, .25 + (i % 3) * .14, r[3] - .5, ['#6d8f45', '#8aa552', '#55763a'][i % 3], { solid: false, look: 'crop' }));
