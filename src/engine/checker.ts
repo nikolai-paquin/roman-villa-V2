@@ -24,7 +24,7 @@ export function problems(world: World, sim: Sim, kit: Kit = {}): string[] {
   }
   for (const s of world.scenes) for (const l of s.lines) if (!people.has(l.by)) say(`"${l.by}" speaks in "${s.id}" but does not live here.`);
   if (kit.voices) { const v = new Set(kit.voices); for (const l of [...world.people.flatMap(p => p.lines), ...world.scenes.flatMap(s => s.lines)]) if (!v.delete(l.id)) say(`The line "${l.id}" has not been recorded.`); for (const id of v) say(`The recording "${id}" belongs to no line.`); }
-  if (kit.models) for (const m of world.movables) if (m.model && !kit.models.includes(m.model)) say(`"${m.name}" (${m.id}) has no finished model "${m.model}".`);
+  if (kit.models) for (const m of world.movables) if (m.model && !m.model.split('+').every(n => kit.models!.includes(n))) say(`"${m.name}" (${m.id}) has no finished model "${m.model}".`);
   if (kit.first !== undefined && kit.first > (kit.limit ?? 50)) say(`Visitors would wait for ${kit.first.toFixed(1)} MB before they can walk in; the most allowed is ${kit.limit ?? 50}.`);
   return out;
 }

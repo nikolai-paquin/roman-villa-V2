@@ -1,0 +1,42 @@
+"""medals.py (after mail.py, for whoever has medals): the captain's silver discs, a lion's head and Medusa in turn -> parts/medals.pkl, tex/silver_color, _normal, _orm (lion left, Medusa right).
+The two heads are the models sources/objects/guard_lion.glb and guard_medusa.glb (unpacked by gear.mjs plain), looked at from the front: height, colour and polish are read off, the relief is lowered to that of struck sheet silver, and each disc is a small round mesh of its own that stands as mail.json says."""
+import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import numpy as np; from PIL import Image; from scipy.ndimage import grey_closing, median_filter, distance_transform_edt, map_coordinates; from partlib import Build; from anim import SRC
+src = open(os.path.join(HERE, "gear.py")).read().split("SHAPE = ")[0]; exec(compile(src.replace("import sys, os, json, struct, io; HERE = os.path.dirname(os.path.abspath(__file__));", "import struct, io;"), "gear.py", "exec")); from scipy.ndimage import gaussian_filter as G
+N, HI, DIA, LOW = 512, 1024, .080, .50; rg = np.random.default_rng(2); P_ = {}
+for kind in ("lion", "medusa"):
+    v, f, uv, pic = read(kind); C = {k: np.asarray(q, float)/255 for k, q in pic.items()}; size = max(np.ptp(v[:, 1]), np.ptp(v[:, 2]))*1.012; my, mz = (v[:, 1].min()+v[:, 1].max())/2, (v[:, 2].min()+v[:, 2].max())/2; a = np.linalg.norm(np.cross(v[f[:, 1]]-v[f[:, 0]], v[f[:, 2]]-v[f[:, 0]]), axis=1); n = 6_000_000; t = rg.choice(len(f), n, p=a/a.sum()); w = rg.dirichlet((1, 1, 1), n); P = np.einsum('nk,nkj->nj', w, v[f[t]]); U = np.einsum('nk,nkj->nj', w, uv[f[t]])
+    ix = ((-(P[:, 2]-mz)/size+.5)*HI).astype(int).clip(0, HI-1); iy = ((.5-(P[:, 1]-my)/size)*HI).astype(int).clip(0, HI-1); o = np.argsort(P[:, 0]); o = o[len(o)//4:]; Zs = np.full((HI, HI), -9.); T_ = np.zeros((HI, HI), int); Zs[iy[o], ix[o]] = P[o, 0]; T_[iy[o], ix[o]] = o; hole = Zs < -8; near = distance_transform_edt(hole, return_distances=False, return_indices=True); Zs = median_filter(grey_closing(Zs[near[0], near[1]], 5), 3); T_ = T_[near[0], near[1]]
+    look = lambda im: im[(U[T_][..., 1] % 1*(im.shape[0]-1)).astype(int), (U[T_][..., 0] % 1*(im.shape[1]-1)).astype(int)]; dn = lambda q: q.reshape(N, 2, N, 2, -1).mean((1, 3)).squeeze(); h = G(dn(Zs)/size*DIA*LOW, .8); yy, xx = np.mgrid[:N, :N]; rad = np.hypot(xx-N/2+.5, yy-N/2+.5)/(N/2); h -= np.percentile(h[rad < .95], 1); h *= min(1, .0072/h[rad < .95].max()); P_[kind] = dict(h=h, color=dn(look(C["color"])), orm=dn(look(C["orm"])), rad=rad); print(kind, "relief mm", round(float(h[rad < .95].max()*1000), 1))
+# round mesh: rings closer where the picture stands up most
+K, RINGS = 26, np.array([.0, .13, .27, .41, .55, .69, .81, .90, .965]); B = Build(); medals = json.load(open(os.path.join(SRC, "mail.json")))["medals"]; nrm = lambda q: q/np.linalg.norm(q)
+def disc(kind):
+    q = P_[kind]; at = lambda x, y: map_coordinates(G(q["h"], 5), [[(.5-y/2)*N-.5], [(x/2+.5)*N-.5]], order=1, mode="nearest")[0]; V, uv = [], []
+    for i, r_ in enumerate(RINGS):
+        for k in range(1 if i == 0 else K): w = 2*np.pi*(k+.5*(i % 2))/K; x, y = np.sin(w)*r_, np.cos(w)*r_; V.append((x*DIA/2, y*DIA/2, float(at(x, y)))); uv.append((x, y))
+    k0 = len(V); w = 2*np.pi*np.arange(K)/K; [(V.append((np.sin(a)*DIA/2, np.cos(a)*DIA/2, .0004)), uv.append((np.sin(a)*.985, np.cos(a)*.985))) for a in w]; F = [[0, 1+(k+1) % K, 1+k] for k in range(K)]
+    for i in range(1, len(RINGS)):
+        a0, b0 = 1+(i-1)*K, 1+i*K if i < len(RINGS)-1 else k0
+        for k in range(K): j = (k+1) % K; F += [[a0+k, a0+j, b0+k], [a0+j, b0+j, b0+k]] if i % 2 else [[a0+k, a0+j, b0+j], [a0+k, b0+j, b0+k]]
+    return np.array(V), F, np.array(uv)
+SH = {k: disc(k) for k in P_}; V0 = {}
+for m in medals:
+    V, F, uv = SH[m["kind"]]; n = np.array(m["n"]); n[2] = np.clip(n[2], -.10, .30); n = nrm(nrm(n)*.6+np.array([0, -1., .04])*.4); x = nrm(np.cross(np.array([0, 0, 1.]), n)); y = np.cross(n, x); c = np.array(m["at"])+n*.0042; v = c+V[:, :1]*x+V[:, 1:2]*y+V[:, 2:]*n; f = np.array(F); g = np.cross(v[f[:, 1]]-v[f[:, 0]], v[f[:, 2]]-v[f[:, 0]])@n; F2 = [q if s > 0 else q[::-1] for q, s in zip(F, g)]; u = np.c_[(uv[:, 0]*.98/2+.5+(m["kind"] == "medusa"))/2, .5-uv[:, 1]*.98/2]; s = sum(m["w"].values()); B.add(v, F2, u, "silver", {b: np.full(len(v), q/s) for b, q in m["w"].items()})
+B.done("medals")
+# pictures: the relief finer than the mesh, silver bright on the heights and dark in the hollows
+def flat(kind):
+    q = P_[kind]; V, F, _ = SH[kind]; from scipy.interpolate import LinearNDInterpolator; yy, xx = np.mgrid[:N, :N]; X, Y = (xx+.5)/N*2-1, 1-(yy+.5)/N*2; X, Y = X/.98, Y/.98; hm = LinearNDInterpolator(V[:, :2]/(DIA/2), V[:, 2])(X, Y); hf = map_coordinates(q["h"], [(.5-Y/2)*N-.5, (X/2+.5)*N-.5], order=1, mode="nearest"); d = np.where(np.isfinite(hm), hf-hm, 0); d = np.where(np.hypot(X, Y) < .95, d, 0); px = DIA/N/.98; gx, gy = np.gradient(d, axis=1)/px, np.gradient(d, axis=0)/px; nn = np.dstack([-gx, gy, np.ones_like(gx)]); nn /= np.linalg.norm(nn, axis=2, keepdims=True)
+    lie = np.clip((hf-G(hf, 9))/.0009, -1, 1); s = lambda im: np.dstack([map_coordinates(im[..., k], [(.5-Y/2)*N-.5, (X/2+.5)*N-.5], order=1, mode="nearest") for k in range(3)]); c = s(q["color"]); lum = c@np.array([.21, .72, .07]); gilt = np.clip((c[..., 0]-c[..., 2]-.10)/.18, 0, 1); lum = np.clip(.30+.62*lum/np.percentile(lum, 92)+.10*lie, .16, .93); col = lum[..., None]*(np.array([1., .965, .905])*(1-gilt[..., None])+np.array([1., .80, .46])*gilt[..., None]); return nn*.5+.5, col, np.dstack([np.clip(.92+.45*np.minimum(lie, 0), .3, 1), np.clip(.34-.10*lie+.05*(lum < .4), .2, .6), np.full(lie.shape, .97)])
+A = [flat(k) for k in ("lion", "medusa")]
+for i, n in enumerate(("normal", "color", "orm")): Image.fromarray((np.concatenate([a[i] for a in A], 1).clip(0, 1)*255+.5).astype(np.uint8)).save(os.path.join(SRC, "tex", "silver_%s.png" % n))
+# ------------------------------------------------------------------ the shins under the greaves: pressed in where skin would come through the metal
+import struct; from partlib import get, put; from scipy.spatial import cKDTree
+raw = open(os.path.join(HERE, "../../../sources/person/build/gear/gear.glb"), "rb").read(); n = struct.unpack("<I", raw[12:16])[0]; GJ = json.loads(raw[20:20+n]); L = get("limbs_cut"); at = np.asarray(L.get("v_pre", L["v"]), float); new = np.asarray(L["v"], float).copy()
+def greave(sd): m = GJ["meshes"][next(q["mesh"] for q in GJ["nodes"] if q["name"] == "greave_"+sd)]["primitives"][0]; a = GJ["accessors"][m["attributes"]["POSITION"]]; w = GJ["bufferViews"][a["bufferView"]]; q = np.frombuffer(raw, np.float32, a["count"]*3, 28+n+w.get("byteOffset", 0)+a.get("byteOffset", 0)).reshape(-1, 3); return np.stack([q[:, 0], -q[:, 2], q[:, 1]], 1).astype(float)
+for sd in "lr":
+    m = greave(sd); z0, z1 = m[:, 2].min(), m[:, 2].max(); calf = np.asarray(L["W"]["calf_"+sd]); k = np.where((calf > .25) & (at[:, 2] > z0-.03) & (at[:, 2] < z1+.03))[0]; p = at[k]; zz = np.linspace(z0-.03, z1+.03, 30); ax = np.array([[(lambda q: (q.min(0)+q.max(0))/2)(p[np.argsort(np.abs(p[:, 2]-z))[:90]][:, :2])] for z in zz])[:, 0]; ax = np.stack([np.convolve(np.pad(ax[:, j], 2, mode="edge"), np.ones(5)/5, "valid") for j in (0, 1)], 1); mid = lambda q: np.stack([np.interp(q[:, 2], zz, ax[:, j]) for j in (0, 1)], 1)
+    pol = lambda q: (lambda d: (np.arctan2(d[:, 0], -d[:, 1]), np.hypot(d[:, 0], d[:, 1])))(q[:, :2]-mid(q)); am, rm = pol(m); ap, rp = pol(p); T = cKDTree(np.stack([am*.05, m[:, 2]], 1)); d, i = T.query(np.stack([ap*.05, p[:, 2]], 1), k=10); lim = rm[i].min(1)-.0045; near = np.clip(1-(d[:, 0]-.004)/.012, 0, 1); dr = np.clip(rp-lim, 0, .022)*near
+    _, io = np.unique(p.round(5), axis=0, return_inverse=True); io = io.reshape(-1); mx = np.zeros(io.max()+1); np.maximum.at(mx, io, dr); dr = mx[io]; t2 = cKDTree(p); dd, ii = t2.query(p, k=12); dr = np.maximum(dr, (dr[ii]*np.exp(-(dd/.008)**2)).max(1)); c = mid(p); u = p[:, :2]-c; u /= np.linalg.norm(u, axis=1, keepdims=True)+1e-9; q = p.copy(); q[:, :2] -= u*dr[:, None]; new[k] = q if "v_pre" not in L else new[k]; at[k] = q; print("GREAVE", sd, "z %.2f %.2f" % (z0, z1), "skin pressed in at", int((dr > .0005).sum()), "points, at most mm %.0f" % (dr.max()*1000))
+if "v_pre" in L: L["v_pre"] = at; L["v"] = np.where((np.abs(at-new).max(1) > 1e-9)[:, None] & (at[:, 2] < .52)[:, None], at, new)
+else: L["v"] = new
+put("limbs_cut", **L)

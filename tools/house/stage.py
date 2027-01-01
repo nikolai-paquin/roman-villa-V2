@@ -12,7 +12,7 @@ def fixed(models=False):
             was=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f); new=[o for o in bpy.data.objects if o not in was]
             for o in new:
                 if o.parent is None: o.matrix_world=Matrix.Translation(bl((x,y,z)))@Matrix.Rotation(r,4,'Z')@o.matrix_world
-        else:
+        elif not standin(p):
             c,s=math.cos(r),math.sin(r); k_=.94; q=[(a*w/2*k_,b,e*d/2*k_) for b in (.01,h*.96) for a,e in ((-1,-1),(1,-1),(1,1),(-1,1))]; q=[bl((x+a*c+e*s,y+b,z-a*s+e*c)) for a,b,e in q]; me=bpy.data.meshes.new('fix'); me.from_pydata(q,[],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]); m=bpy.data.materials.get('fixmat') or bpy.data.materials.new('fixmat'); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.22,.15,.1,1); me.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('fix',me))
 
 HOLES={'net'}

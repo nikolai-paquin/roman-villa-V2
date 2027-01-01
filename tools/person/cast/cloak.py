@@ -3,7 +3,7 @@ prep lays the cloth round the figure (cloak_a.npz), b_cloak.py (Blender) lets it
 -> parts/cloak.pkl (material "mantle") and tex/mantle_{color,normal,orm}.png. No joints of its own: every point is carried by what lies under it, evened out over the cloth."""
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import json, numpy as np, tunic, anim; from anim import SRC; from partlib import *; from waist import hull; from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates; from scipy.spatial import cKDTree; from PIL import Image
-GB = tunic.GB; CK = GB["cloak"]; kind = CK["kind"]; s = anim.S(); tu = get("tunic"); tv = np.asarray(tu.get("v_pre", tu["v"]), float)[:tu["base"]]; TEXD = os.path.join(SRC, "tex"); rg = np.random.default_rng(GB["seed"]+5); ss = anim.smooth; h = .016; D2 = np.pi/180
+GB = tunic.GB; CK = GB["cloak"]; kind = CK["kind"]; s = anim.S(); tu = get("shell" if GB.get("mail") else "tunic"); tv = np.asarray(tu.get("v_pre", tu["v"]), float)[:tu["base"]]; TEXD = os.path.join(SRC, "tex"); rg = np.random.default_rng(GB["seed"]+5); ss = anim.smooth; h = .016; D2 = np.pi/180
 fam_ = lambda *a: s.W[:, [i for i, n in enumerate(s.names) if n.split("_")[0] in a or n in a]].sum(1) > .5; hand = fam_("hand", "index", "middle", "ring", "pinky", "thumb"); fore = fam_("lowerarm_l", "lowerarm_r"); b = s.body; free = {"pinned": "r", "hooded": "", "shawl": "", "mantle": "", "wrap": ""}[kind]
 slv = np.zeros(len(tv), bool)
 if kind == "wrap":      # it runs between his right arm and his side: that arm and its sleeve are left out of everything here; of the left sleeve only the shoulder counts

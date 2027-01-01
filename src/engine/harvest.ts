@@ -63,6 +63,12 @@ export class Cart {
   go(stop: string) { this.goal = stop; this.at = ''; }
   get moving() { return !!this.goal; }
   /** Metres still to go. */
+  /** Where somebody is as the oxen see it: metres ahead of the yoke, and to the side. */
+  from(x: number, z: number): [number, number] { const c = Math.cos(this.heading), n = Math.sin(this.heading), dx = x - this.yoke[0], dz = z - this.yoke[1]; return [dx * c + dz * n, -dx * n + dz * c]; }
+  /** Has it gone by whoever stands at a point, or is it still far from there? Measured along the road, which bends. */
+  past(x: number, z: number) { let on = 0, d = 1e9; for (let k = -12; k <= 14; k += .4) { const [a, b] = this.point(this.s + k), e = Math.hypot(a - x, b - z); if (e < d) { d = e; on = k; } } return on < -5.4 || on > 12 || d > 4; }
+  /** A point beside the road, so many metres on from here, or null where a bend brings the road back to it. */
+  beside(on: number, side: number): [number, number] | null { const [x, z] = this.point(this.s + on), [x1, z1] = this.point(this.s + on + .4), l = Math.hypot(x1 - x, z1 - z) || 1, at: [number, number] = [x - (z1 - z) / l * side, z + (x1 - x) / l * side]; for (let d = -1; d < on + 6; d += .5) { const [a, b] = this.point(this.s + d); if (Math.hypot(a - at[0], b - at[1]) < Math.abs(side) - .2) return null; } return at; }
   get left() { return this.goal ? ((this.stops.get(this.goal)! - this.s) % this.long + this.long) % this.long : 0; }
   /** Moves on, slowing for its stop and for anyone in front. */
   tick(dt: number, people: Iterable<readonly number[]>) {

@@ -35,6 +35,7 @@ def furniture(meta):
     o = []
     for r in meta.get("works_on", []):
         if r["kind"] == "rail": o.append((*rod((-.7, -r["at"][2], r["at"][1]), (.7, -r["at"][2], r["at"][1]), r["size"][1]/2), WC, False))
+        elif r["kind"] == "post": o.append((*rod((r["at"][0], -r["at"][2], 0), (r["at"][0], -r["at"][2], r["top"]), .075), WC, False))
         elif r["kind"] == "edge": o.append((*box((-.6, -r["at"][2]-.12, 0), (.6, -r["at"][2], r["top"])), (.6, .55, .5), False))
         elif r["kind"] == "cart bed": o.append((*box((-.5, -r["at"][2]-.4, r["top"]-.05), (.5, -.43, r["top"])), WC, False))
         elif r["kind"] == "manger": o.append((*box((-.7, -r["at"][2]-.5, r["top"]-.25), (.7, -r["at"][2], r["top"])), WC, False))
@@ -57,7 +58,9 @@ def props():
             def loose(n): _props[n] = kit.Kit(); return _props[n]
             held.build(loose)
         except ImportError as e: print("no held things yet:", e)
-        _props = {k: kit_mesh(v) for k, v in _props.items()}
+        _props = {k: kit_mesh(v) for k, v in _props.items()}; g_ = os.path.join(HERE, "../../sources/person/build/gear/props.npz")
+        if os.path.exists(g_):      # the guards' gear: cast/gear.py
+            z = np.load(g_); one = lambda n, c: [(z[n+"_v"]@np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0.]]), z[n+"_f"], c)]; _props.update(spear=one("spear", WC), vine=one("vine", WC), wood_sword=one("wood_sword", WC), shield=one("shield", (.62, .18, .14))+one("shield_bar", WC))
     return _props
 def shown(h, sec): a = h.get("when"); return a is None or sec is None or (a[0] <= sec < a[1] if a[0] <= a[1] else sec >= a[0] or sec < a[1])
 def carried(meta, R, P, sec=None):

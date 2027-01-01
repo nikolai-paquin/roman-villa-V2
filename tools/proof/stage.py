@@ -39,3 +39,16 @@ def water():
     for p in SH['patches']:
         if not p.get('water'): continue
         x,z,w,d=p['rect']; me=bpy.data.meshes.new('water'); me.from_pydata([bl(q) for q in ((x,-.08,z),(x,-.08,z+d),(x+w,-.08,z+d),(x+w,-.08,z))],[],[(0,1,2,3)]); me.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('water',me))
+
+# finished objects as simple shapes, for the light: about 700 triangles each, written by tools/objects/shade.sh
+PALE=dict(mars=.6,muse=.6,marblelion=.6,plinth=.5,longplinth=.4,pedestal=.5,throne=.5,tusks=.62,obelisk=.35,gardenkrater=.6,bust=.6,krater=.5,sphinx=.3)
+def standin(p):
+    """One finished object where it stands. False if its shape is not known."""
+    f=ROOT+'/sources/objects/shade.json'; g=globals(); S=g.get('SHADES')
+    if S is None: S=g['SHADES']=json.load(open(f)) if os.path.exists(f) else {}
+    q=S.get(p['model'])
+    if not q: return False
+    x,y,z=p['at']; r=p.get('rotY') or 0; c,s=math.cos(r),math.sin(r); P=q['p']; me=bpy.data.meshes.new('fix'); me.from_pydata([bl((x+P[i]*c+P[i+2]*s,y+P[i+1]*.99+.002,z-P[i]*s+P[i+2]*c)) for i in range(0,len(P),3)],[],[tuple(q['i'][i:i+3]) for i in range(0,len(q['i']),3)])
+    v=PALE.get(p['model'],0); n='fix%g'%v; m=bpy.data.materials.get(n)
+    if not m: m=bpy.data.materials.new(n); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(v,v*.95,v*.86,1) if v else (.22,.15,.1,1)
+    me.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('fix',me)); return True

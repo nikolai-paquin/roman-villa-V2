@@ -11,7 +11,9 @@ er = op("eyes_rough", (256, 256)).convert("L"); mats["eyes"] = g.material("eyes"
 mats["eye_shadow"] = g.material("eye_shadow", pbrMetallicRoughness=pbr(I(("eye_shadow", op("eye_shadow"))), rough=1.), alphaMode="BLEND"); mats["hair"] = g.material("hair", pbrMetallicRoughness=pbr(I(("hair_color", op("hair_color"))), rough=.52), alphaMode="MASK", alphaCutoff=.33, doubleSided=True)
 def clothmat(name, sheen=(.10, .088, .066)):
     src = "tunic" if name == "cloth" and has("tunic_color") else name; o = I((name+"_orm", op(src+"_orm"))); mats[name] = g.material(name, pbrMetallicRoughness=pbr(I((name+"_color", op(src+"_color"))), o), normalTexture=tex(I((name+"_normal", op(src+"_normal")))), occlusionTexture=tex(o), doubleSided=True, extensions=dict(KHR_materials_sheen=dict(sheenColorFactor=list(sheen), sheenRoughnessFactor=.55)))
+if has("mail_color"): o = I(("mail_orm", op("mail_orm"))); mats["mail"] = g.material("mail", pbrMetallicRoughness=pbr(I(("mail_color", op("mail_color"))), o, 1.), occlusionTexture=tex(o), doubleSided=True)
 o = I(("leather_orm", op("leather_orm"))); mats["leather"] = g.material("leather", pbrMetallicRoughness=pbr(I(("leather_color", op("leather_color"))), o, 1.), normalTexture=tex(I(("leather_normal", op("leather_normal")))))
+if has("silver_color"): o = I(("silver_orm", op("silver_orm"))); mats["silver"] = g.material("silver", pbrMetallicRoughness=pbr(I(("silver_color", op("silver_color"))), o, 1.), normalTexture=tex(I(("silver_normal", op("silver_normal")))), occlusionTexture=tex(o))
 if has("hairdo_color"): o = I(orm("hairdo", 512)); mats["hairdo"] = g.material("hairdo", pbrMetallicRoughness=pbr(I(("hairdo_color", op("hairdo_color"))), o), normalTexture=tex(I(("hairdo_normal", op("hairdo_normal")))), occlusionTexture=tex(o), doubleSided=True)
 fd = get("face_detail"); hair = get("hair") if os.path.exists(os.path.join(PD, "hair.pkl")) else None
 if hair is not None and me_.get("hair_keep", 1) < 1:      # whole cards are dropped at random, two quads each
@@ -21,10 +23,11 @@ if hair is not None: p.mesh("Hair", [p.prim([hair], mats["hair"])])
 limbs = part("limbs_house", "limbs_lo", "limbs_cut"); under = None
 if who != "steward" or os.environ.get("HOUSE"):      # skin well inside the garment is dressed like it: where an arm or knee does press through a fold, cloth shows and not skin
     from scipy.spatial import cKDTree
-    tu = get("tunic"); nb = tu["base"]; tv = np.asarray(tu.get("v_pre", tu["v"]), float)[:nb]; lv = np.asarray(limbs["v"], float); tf = [q for q in tu["f"] if max(q) < nb]; tuv = np.zeros((nb, 2)); [tuv.__setitem__(i, u) for q, w in zip(tu["f"], tu["uv"]) for i, u in zip(q, w) if i < nb]
+    wool = any("wool" in q for _, q, _ in me_.get("wear", [])); tu = get("wool" if wool else "tunic"); nb = tu.get("base", len(tu["v"])); tv = np.asarray(tu.get("v_pre", tu["v"]), float)[:nb]; lv = np.asarray(limbs["v"], float); tf = [q for q in tu["f"] if max(q) < nb]; tuv = np.zeros((nb, 2)); [tuv.__setitem__(i, u) for q, w in zip(tu["f"], tu["uv"]) for i, u in zip(q, w) if i < nb]
     _, io = np.unique(np.round(tv, 5), axis=0, return_inverse=True); io = io.reshape(-1); e = np.sort(io[np.array([(a, b) for q in tf for a, b in zip(q, q[1:]+q[:1])])], 1); u_, c_ = np.unique(e, axis=0, return_counts=True); TT = cKDTree(tv)
     wt = lambda *a: sum((np.asarray(w) for b, w in limbs["W"].items() if b.split("_")[0] in a), np.zeros(len(lv))); leg, upper, fore = wt("thigh", "calf"), wt("upperarm", "clavicle", "spine"), wt("lowerarm", "hand"); hide = np.zeros(len(limbs["f"]), bool); cu = np.zeros((len(limbs["f"]), 2)); rv = tv[np.isin(io, u_[c_ == 1])]
     cuff = {s: np.percentile(rv[(rv[:, 0]*s > .19) & (rv[:, 2] > .95) & (rv[:, 2] < 1.36)][:, 2], 85) for s in (-1, 1)}; skirt = np.percentile(rv[rv[:, 2] < .85][:, 2], 90)      # upper edge of each sleeve's opening, and of the hem
+    if wool: cuff, skirt = {k: v-.025 for k, v in tu["cuff"].items()}, tu["skirt"]
     for i, q in enumerate(limbs["f"]):
         x = lv[q]; c = x.mean(0)
         ok = c[2] > cuff[1 if c[0] > 0 else -1]+.07 if upper[q].min() > .5 else c[2] > skirt+.02 if leg[q].min() > .5 else False

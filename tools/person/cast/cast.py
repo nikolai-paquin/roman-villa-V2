@@ -1,5 +1,7 @@
 """Who is who: everything that differs between the ten people of the house, in one table."""
+WO = ("Tunic", ["wool"], "cloth")      # what shows of a tunic under mail (wool.py)
 TU, LE = ("Tunic", ["tunic"], "cloth"), lambda *a: ("Leather", ["belt", "sandals"]+list(a), "leather"); LI = ("Linen", ["linen"], "linen"); LW = 19.4; HD = lambda *a: ("Hairdo", ["hairdo"]+list(a), "hairdo"); CL = ("Mantle", ["cloak"], "mantle")      # linen: weave tiles per texture
+ML = ("Mail", ["mail"], "mail"); ARMS = dict(leather=[.72, .003])
 LB = ("Leather", ["belt"], "leather")      # barefoot
 SMALL = dict(eyes_color=[448, 448, "u", 1.8], skin_head_color=[1280, 1280, "e", 200], skin_head_normal=[768, 768, "u", 5.0], skin_head_orm=[256, 256, "e", 180], skin_limbs_color=[896, 896, "e", 160], skin_limbs_normal=[448, 448, "u", 4.5], skin_limbs_orm=[256, 256, "e", 160], hair_color=[768, 768, "e", 165], hairdo_color=[768, 768, "e", 190], hairdo_normal=[384, 384, "u", 3.0], leather_color=[512, 512, "e", 140], leather_normal=[256, 256, "u", 2.0], cloth_normal=[768, 512, "u", 4.5], linen_color=[512, 512, "e", 190], linen_normal=[256, 256, "u", 2.0])
 CAST = {
@@ -30,4 +32,11 @@ CAST = {
  "lyrist": dict(name="Eutychis", family="dress", height=1.64, hair_keep=.70, wear=[TU, LE(), HD(), ("Linen", ["linen"], "linen")], layers=[("linen", "tunic", 0, .03)], weave_extra=dict(linen=[LW, LW]), sizes=dict(SMALL, less=dict(hairdo=.5, linen=.75))),
  "piper": dict(name="Hyllus", family="tunic", height=1.70, wear=[TU, LE(), LI], hair_keep=.22, weave_extra=dict(linen=[LW, LW]), sizes=dict(SMALL)),
  "escort": dict(name="Bassus", family="tunic", height=1.80, wear=[TU, LE("jewel", "wrist"), CL], layers=[("tunic", "cloak", .016, .05), ("limbs_cut", "cloak", 0, .03)], sizes=dict(SMALL), far="cloak"),
+ # the guards: mail and belt, boots; helmets, swords, shields and spears are shared (gear.py)
+ "captain": dict(name="Macer", family="tunic", height=1.78, wear=[WO, LE("harness", "jewel"), ML, ("Medals", ["medals"], "silver"), CL], layers=[("mail", "cloak", .016, .03), ("harness", "cloak", .010), ("wool", "cloak", .010, .05), ("limbs_cut", "cloak", 0, .03), ("wool", "mail", 0, .03)], hair_keep=.45, sizes=dict(SMALL, less=ARMS), far="cloak", browser=dict(own=dict(arms="stick", guard="command"))),
+ "guard1": dict(name="Sabidius", family="tunic", height=1.76, wear=[WO, LE("harness"), ML], layers=[("wool", "mail", 0, .03)], hair_keep=.38, sizes=dict(SMALL, less=ARMS)),
+ "guard2": dict(name="Acco", family="tunic", height=1.80, wear=[WO, LE("harness"), ML], layers=[("wool", "mail", 0, .03)], hair_keep=.38, sizes=dict(SMALL, less=ARMS)),
+ "guard3": dict(name="Helvius", family="tunic", height=1.74, wear=[WO, LE("harness"), ML], layers=[("wool", "mail", 0, .03)], hair_keep=.38, sizes=dict(SMALL, less=ARMS)),
+ "guard4": dict(name="Dento", family="tunic", height=1.72, wear=[WO, LE("harness"), ML], layers=[("wool", "mail", 0, .03)], hair_keep=.38, sizes=dict(SMALL, less=ARMS)),
+ "guard5": dict(name="Masgava", family="tunic", height=1.77, wear=[WO, LE("harness"), ML], layers=[("wool", "mail", 0, .03)], hair_keep=.38, sizes=dict(SMALL, less=ARMS)),
 }

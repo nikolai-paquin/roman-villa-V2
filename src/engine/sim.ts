@@ -1,5 +1,5 @@
 import type RapierNS from '@dimforge/rapier3d-compat';
-import { DEFAULT_QUERY_FILTER, createFindNearestPolyResult, findNearestPoly, moveAlongSurface, raycast, type NavMesh } from 'navcat';
+import { DEFAULT_QUERY_FILTER, createFindNearestPolyResult, findNearestPoly, findPath, moveAlongSurface, raycast, type NavMesh } from 'navcat';
 import type { Door, Movable, Rect, Scene, Spot, Task, Vec3, World } from './schema.ts';
 import type { Built } from './build.ts';
 import { boundary, buildTerrain } from './terrain.ts';
@@ -222,6 +222,20 @@ export class Sim {
     const sees = (a: [number, number], b: [number, number]) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .08); for (let k = 1; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (Math.hypot(x - px, z - pz) > .2 && !free(x, z)) return false; } return true; };
     const way: [number, number][] = []; let a: [number, number] = [px, pz]; for (let k = 0; k < cells.length;) { let far = k; for (let m = cells.length - 1; m > k; m--) if (sees(a, cells[m])) { far = m; break; } way.push(a = cells[far]); k = far + 1; } return { way: way.map(([x, z]) => [x, y, z] as Vec3), skip };
   }
+  /** For somebody the ox cart has stopped for: a way out of its road, to a place where it can pass. Between gateposts there is no room for both. */
+  aside(who: Person): Vec3[] | null {
+    const c = this.cart; if (!c?.goal || !this.driver || who === this.driver || c.waiting < .8) return null; const [on, off] = c.from(who.pos[0], who.pos[2]); if (on < .2 || on > 5.2 || Math.abs(off) > 1.4) return null;
+    const near = this.obstacles(who, 6); let best: Vec3[] | null = null, least = 1e9;
+    for (const f of [0, .8, 1.6, 2.6, 3.8, 5.2, 7]) for (const side of [1.65, -2.2]) { // the carter walks on the left
+      const at = c.beside(on + f, side); if (!at || near.some(o => this.clear(o, at[0], at[1])) || this.people.some(p => p !== who && !p.gone && Math.hypot(p.pos[0] - at[0], p.pos[2] - at[1]) < .7)) continue;
+      const r = findNearestPoly(createFindNearestPolyResult(), this.nav, [at[0], who.pos[1], at[1]], [.1, .7, .1], DEFAULT_QUERY_FILTER); if (!r.success || Math.hypot(r.position[0] - at[0], r.position[2] - at[1]) > .05) continue;
+      const way = findPath(this.nav, [...who.pos], r.position, [1.2, 1.5, 1.2], DEFAULT_QUERY_FILTER).path.map(q => [...q.position] as Vec3).slice(1), end = way.at(-1); if (!end || Math.hypot(end[0] - at[0], end[2] - at[1]) > .15) continue;
+      const long = way.reduce((n, q, i) => n + Math.hypot(q[0] - (i ? way[i - 1] : who.pos)[0], q[2] - (i ? way[i - 1] : who.pos)[2]), 0); if (long < least && long < 12) { least = long; best = way; }
+    }
+    return best;
+  }
+  /** Has the cart gone by? */
+  passed(who: Person) { const c = this.cart; return !c?.goal || c.past(who.pos[0], who.pos[2]); }
   /** Pushes a step to (x, z) out of anything it would touch. */
   keepClear(who: { pos: Vec3; groundY: number }, x: number, z: number): [number, number] { const near = this.obstacles(who), x0 = who.pos[0], z0 = who.pos[2]; for (let i = 0; i < 3; i++) for (const o of near) { const p = this.clear(o, x, z); if (p) { x += p[0]; z += p[1]; } } const m = Math.hypot(x - x0, z - z0), cap = .03; return m > cap ? [x0 + (x - x0) * cap / m, z0 + (z - z0) * cap / m] : [x, z]; }
   /** True when no wall stands between two people's eyes. */

@@ -13,9 +13,9 @@ export class Menu {
   leave() { clearInterval(this.turning); this.box.hidden = true; }
   /** Between walks the villa itself is the picture, and the map lies ready. */
   pause() { this.box.classList.remove('title'); this.box.hidden = false; this.show('map'); }
-  /** Two more pictures take turns with the first while one waits. */
+  /** Three more pictures take turns with the first while one waits. */
   private turn() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const art = document.getElementById('art')!, names = ['garden', 'lamplight', 'court'], first = art.querySelector('picture')!, list = [first]; first.className = 'on';
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const art = document.getElementById('art')!, names = ['garden', 'gate', 'lamplight', 'court'], first = art.querySelector('picture')!, list = [first]; first.className = 'on';
     this.turning = window.setInterval(() => {
       this.at = (this.at + 1) % names.length; let p = list[this.at];
       if (!p) { p = first.cloneNode(true) as HTMLPictureElement; p.className = ''; p.querySelector('source')!.srcset = `${home}/title/${names[this.at]}-tall.webp`; p.querySelector('img')!.src = `${home}/title/${names[this.at]}.webp`; art.append(p); list[this.at] = p; }

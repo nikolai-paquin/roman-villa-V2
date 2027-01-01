@@ -26,7 +26,8 @@ COTS=[(((.28,.36,.38),gaul,'made',None),((.78,.7,.56),stripe(0,(.7,.74,(.5,.13,.
  (((.55,.29,.14),stripe(0,(.1,.2,(.75,.62,.36)),(.45,.5,(.75,.62,.36)),(.7,.8,(.75,.62,.36)),(.9,.95,(.35,.12,.1))),'thrown',None),((.33,.22,.3),stripe(0,(.84,.9,(.7,.55,.3))),'made',(.5,.36,.22))),
  (((.46,.45,.42),None,'thrown',(.36,.24,.17)),((.17,.22,.32),stripe(0,(.05,.1,(.62,.56,.44)),(.88,.93,(.62,.56,.44))),'made',None)),
  (((.38,.42,.28),stripe(0,(.8,.85,(.66,.6,.4))),'made',(.55,.45,.3)),((.62,.5,.34),stripe(0,(.3,.36,(.3,.36,.34)),(.6,.66,(.3,.36,.34)),(.9,.96,(.3,.36,.34))),'thrown',None))]
-B=[c for p in COTS for c in p]
+GUARDS=[((.47,.15,.1),stripe(0,(.86,.9,(.7,.56,.34))),'made',None),((.44,.17,.12),stripe(0,(.08,.12,(.7,.56,.34)),(.88,.92,(.7,.56,.34))),'made',(.5,.36,.22)),((.36,.27,.2),stripe(0,(.84,.9,(.5,.16,.11))),'thrown',None)]
+B=[c for p in COTS for c in p]+GUARDS
 for j,p in list(enumerate(props('pallet')))[2:]:
     w,h,d=p['size']
     wool,pat,state,patch=B[j-2]
@@ -125,41 +126,18 @@ with hook(x0+2.75,34,'+z',.95): # drawn lying in bed: a man, a boy, a dog, a car
     man=lambda x,h:(scratch(ring(x,.1+h,.022*h/.2,9),.0035),scratch([(x,.1+h-.02),(x,.1+h*.42)],.0035),scratch([(x-.045*h/.2,.08),(x,.1+h*.42),(x+.045*h/.2,.08)],.0035),scratch([(x-.06*h/.2,.1+h*.55),(x,.1+h*.75),(x+.06*h/.2,.1+h*.6)],.0035)); man(-.5,.24); man(-.34,.15); scratch([(-.2,.09),(-.19,.16),(-.06,.165),(-.05,.09)],.0035); scratch([(-.06,.165),(-.03,.21),(.015,.19)],.0035); scratch([(-.19,.16),(-.24,.21)],.0035); scratch(ring(.25,.14,.055,12),.0035); scratch(ring(.25,.14,.012,6),.003); scratch([(.12,.2),(.42,.2),(.42,.28)],.004); scratch([(.42,.2),(.6,.17)],.004)
 clogs(x0+1.15,35.3,1.5); clogs(x0+2.35,35.1,.2,.72,(.85,.65,.46)); blades([(x0+rnd.uniform(.2,1.),.01,37.4+rnd.uniform(-.35,.4)) for _ in range(26)],(.05,.16),.004,((.8,.6,.4),(.65,.48,.32)))
 
-# ================================================================ six: blankets, tunics, sacks; and what the old master left in the wall
+# ================================================================ six: the guards, three beds for four of them; and what the old master left in the wall
 x0=X(6); room_skin('cell6',limes((.95,.88,.76),MUDC,.3,160,2.9,0,.35,.45),{'E':[(35.2,.6,.4,.45)],'W':[(37.5,1.7,.3,.4)]},size=SM,seed=130,lamps={'E':[(35.3,1.6)]},root=.9,least=.2,wavy=.005); ceiling('cell6','x',.8); earth(edges('cell6'),[(x0+1.8,37.95,x0+1.8,35.2),(x0+1.8,35.2,x0+3,35.0)],seed=26); bracket(x0+3.685,1.54,35.3,'-x',always=False); plank((x0+1.302,-.02,37.94),(x0+2.298,.016,38.41),(.62,.5,.4),0,'oldwood',.008)
 WOOLS=((.42,.3,.2),(.5,.45,.38),(.33,.38,.4),(.62,.52,.38),(.4,.18,.13),(.7,.64,.52)); LINENS=((.95,.88,.74),(.85,.76,.6),(.75,.68,.55))
-for w,h,d,p in [(*q['size'],q) for q in props('shelf')][:1]:
-    with here(p['at'][0],p['at'][2]):
-        Y=shelf(w,h,d,4,tint=(.62,.48,.36),back=False); timber((0,0,d/2-.04),(0,h,d/2-.04),.05,.05,(.6,.46,.35),'wood_beam',.008,up=E3,segs=2)
-        for l,y in enumerate(Y):
-            x=-w/2+.28
-            while x<w/2-.25:
-                if abs(x)<.2: x=.22; continue
-                if l==0: sack(.34,.36,x,y,0,vary((.95,.86,.7),.12)) if rnd.random()<.6 else basket(.17,.24,x,y,0,(.8,.62,.42)); x+=.42
-                elif l==len(Y)-1:
-                    with here(x,0,rnd.uniform(-.1,.1),y): folded(.44,.34,rnd.randint(1,3),0,WOOLS,('wool',),.06) if rnd.random()<.6 else pot('jar',0,0,0,.6,CLAY)
-                    x+=.52
-                else:
-                    with here(x,.0,rnd.uniform(-.06,.06),y): folded(.42,.33,rnd.randint(3,5),0,WOOLS if (l+int(x*2))%2 else LINENS,('wool',) if (l+int(x*2))%2 else ('linen',),.062)
-                    x+=.5
-for w,h,d,p in [(*q['size'],q) for q in props('baskets')][:1]:
-    with here(p['at'][0],p['at'][2]):
-        for x,z,n in ((-.18,-.36,3),(.17,-.02,2),(-.17,.36,3)):
-            for i in range(n):
-                with here(x+rnd.uniform(-.015,.015),z,i*1.1+x,i*.17): picking_basket(False,seed=i+int(x*10),inside=i>0,over=i<n-1)
 with here(59.2,36.6,-math.pi/2,.5): # on the chest, in front of the ring
-    sack(.36,.44,.2,0,-.02,(.95,.85,.68)); 
-    with here(-.2,-.02,.1): folded(.4,.32,3,0,WOOLS,('wool',),.07)
+    with here(-.24,-.02,.1): folded(.36,.32,2,0,((.5,.16,.11),(.42,.3,.2)),('wool',),.06)
 with hook(59.45,36.98,'-x',1.0,.014): wallring()
-with hook(59.45,37.28,'-x',0):
-    with moved(0,0,.2):
-        with lean(.13,.05): woodrake(1.55)
 with hook(59.45,37.55,'-x',0):
     with moved(0,0,.2):
         with lean(.14,-.03): broom(1.3)
 with hook(55.75,37.45,'+x',1.68):
     P_=pegrail(.7,3)
-    for j,(c,m) in enumerate((((.88,.8,.66),'linen'),((.8,.72,.58),'linen'),((.45,.34,.24),'wool'))):
+    for j,(c,m) in enumerate((((.5,.15,.1),'wool'),((.88,.8,.66),'linen'),((.46,.17,.12),'wool'))):
         with on_peg(P_[j]): hung(.46,.95,c,m,4,seed=61+j)
 with at(58.35,36.0,.3): matting(1.1,.8)
 
@@ -233,7 +211,7 @@ for w,h,d,p in each('worktable'):
     with here(.05,.1,.5,h+.022): slab('bronze',[(0,-.013),(.13,-.011),(.17,.004),(.13,.012),(0,.011)],(0,.003,0),E1,E3,.003,STEEL,.0006); tube('wood_fine',[(-.1,.006,0),(0,.005,0)],.008,(.5,.36,.27),6)
     for x,s_ in ((-.42,.4),(-.02,.42),(.36,.38)): sack(s_,.52,x,.0,-.08,vary((1.,.92,.78),.08))
     [lathe('stucco',[(0,.001),(.05,.0015),(.07,.0)],(x,0,z),9,(1.05,1.,.9),lambda t,i:1+.3*math.sin(3*t),dens=.3) for x,z in ((-.2,.2),(.12,.24))]
-for w,h,d,p in [(*q['size'],q) for q in props('shelf')][1:2]:
+for w,h,d,p in [(*q['size'],q) for q in props('shelf')][:1]:
     with here(p['at'][0],p['at'][2],p.get('rotY') or 0):
         Y=shelf(w,h,d,4,tint=(.55,.43,.33),back=False)
         for x,n in ((-.62,4),(-.36,3),(-.08,5),(.2,2)): [pot('bowl',x+rnd.uniform(-.006,.006),Y[2]+i*.027,rnd.uniform(-.006,.006),1.05,rnd.choice(((1.,.72,.55),(.85,.66,.52),(.62,.5,.42))),seg=12) for i in range(n)]
@@ -288,7 +266,7 @@ for w,h,d,p in each('amphorae'):
     for i in range(8):
         with moved(-w/2+.14+i*(w-.28)/7,0,.05*(i%2)): amph(h*rnd.uniform(.92,.98),rnd.uniform(.02,.08),math.pi/2+rnd.uniform(-.3,.3),stop=i in (1,2,5))
     timber((-w/2,.36,d/2-.03),(w/2,.36,d/2-.03),.045,.07,(.8,.7,.58),segs=2); [timber((s*(w/2-.02),0,d/2-.03),(s*(w/2-.02),.46,d/2-.03),.06,.06,(.78,.68,.56),up=E3,segs=1) for s in (-1,1)]
-for w,h,d,p in [(*q['size'],q) for q in props('baskets')][1:2]:
+for w,h,d,p in [(*q['size'],q) for q in props('baskets')][:1]:
     with here(p['at'][0],p['at'][2]):
         for x,z,n,f in ((-.66,0,4,0),(-.2,.05,3,0),(.24,-.03,1,1),(.67,.03,4,0)):
             for i in range(n):

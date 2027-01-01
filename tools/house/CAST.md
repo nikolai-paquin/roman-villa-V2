@@ -1,4 +1,4 @@
-# The twenty-five people, and how they move
+# The thirty-one people, and how they move
 
 Early October, 39 BC, an invented estate outside Rome. Everyone is always fully clothed, also in the baths. Designs come from
 archaeology and museum pieces, never from the HBO show or games. No real person's likeness.
@@ -34,8 +34,18 @@ single scale on the whole figure, so every clip works on every person. Bodies di
 | lyrist | Eutychis | hired lyre player, freedwoman, 26 | 1.64 | long neck, broad cheekbones, dark | full-length pale green robe, sleeves to the wrist with a white edge, white girdle under the bust, sandals; black hair in a high knot, a white ribbon wound round twice and tied behind |
 | piper | Hyllus | hired player of the double pipes, freedman, 41 | 1.70 | lean, hollow cheeks, short dark beard going grey | calf-length festive robe striped ochre and white all over, dark red belt, sandals; a white fillet round the head |
 | escort | Bassus | the neighbour's bodyguard, once a gladiator, freedman, 38 | 1.80 | very broad, thick neck, broken nose, left ear beaten flat, scar over the right cheek, shaved head | dark grey knee tunic, wide leather belt, heavy brown cloak pinned at the right shoulder, boots, leather band on the right wrist |
+| captain | Macer | captain of the guard, once a centurion, free, 47 | 1.78 | broad, upright; hard lined face, scar on the cheek, short grey hair, grey stubble | the guards' dress (below) with six silver discs on straps over the chest (lion's head and Medusa in turn; the straps go up under the cloak), red wool cloak pinned at the right shoulder, bronze greaves, helmet with the crest set crosswise; a vine stick in place of the spear |
+| guard1 | Sabidius | guard, once a legionary, free, 29 | 1.76 | square jaw, dark stubble, short dark hair | the guards' dress |
+| guard2 | Acco | the master's bodyguard, a horseman from Gaul, free, 31 | 1.80 | tall, fair, long moustache | the guards' dress |
+| guard3 | Helvius | guard, the youngest, free, 22 | 1.74 | slim, red hair, freckles, clean shaven | the guards' dress |
+| guard4 | Dento | guard, free, 39 | 1.72 | thick, broken nose, heavy brow, short dark beard | the guards' dress |
+| guard5 | Masgava | guard, a Numidian, free, 33 | 1.77 | lean, dark brown skin, short curly hair, short beard | the guards' dress |
 
-Files of the last five: neighbour 2.58 MB, 43,933 triangles; neighbourwife 2.71 MB, 44,293; lyrist 2.14 MB, 44,888; piper 2.31 MB, 44,911; escort 2.26 MB, 41,680 (12.0 MB together).
+**The guards' dress** (soldiers of about 40 BC in a rich man's pay): madder-red wool knee tunic; mail shirt to mid thigh, doubled over the shoulders and held by a bronze clasp on the chest; belt with bronze plates; nailed marching boots of straps (caligae); bronze helmet with cheek pieces and a horsehair tail; short sword in its scabbard at the right hip; spear 2.12 m, long oval shield 1.2 m, deep red with the house's golden ox head.
+The mail is woven of real rings only as a picture (`rings.ktx2`, 9 mm rings); helmets, swords, greaves, spear, shield, vine stick and practice sword are one file for all six (`gear.glb`). Helmet and sword come off by themselves for every clip that begins with sit, recline, sleep, lie_down, get_on or climb, and go on again with `carry: 'arms'`, `guard` or `drill` (rule at the top of `src/render/people.ts`).
+
+Files of the guards: captain 3.10 MB, 58,478 triangles; guard1 2.21 MB, 49,811; guard2 2.30 MB, 51,971; guard3 2.23 MB, 50,283; guard4 2.37 MB, 54,530; guard5 2.34 MB, 57,777 (14.6 MB together); shared: gear.glb 2.64 MB, rings.ktx2 0.07 MB. With them far_tunic is 2.08 MB, far_dress 0.83 MB, clips_tunic 4.17 MB.
+Files of the five of the dinner: neighbour 2.58 MB, 43,933 triangles; neighbourwife 2.71 MB, 44,293; lyrist 2.14 MB, 44,888; piper 2.31 MB, 44,911; escort 2.26 MB, 41,680 (12.0 MB together).
 Files of the four before them: gardener 2.55 MB, birdkeeper 2.13 MB, picker2 2.09 MB, picker3 2.20 MB (8.96 MB together); far-off figures of all twenty-five: far_tunic 1.49 MB, far_dress 0.80 MB; movements: clips_tunic 3.76 MB, clips_dress 3.29 MB.
 
 ## Clips
@@ -121,5 +131,9 @@ Exact seconds and places are under `moments`, `works_on`, `pours_from` and `move
 | serve | both | jug in the right hand, left hand under it: bends, pours, straightens, waits | cup rim .70 m high, .50 m ahead | `jug` right, left hand under its foot |
 | light | tunic | lights a lamp on a stand with a taper, left hand shielding the flame | wick 1.41 m high, .42 m ahead | `taper` right |
 | peer (once) | tunic | from lantern: lifts the lantern to shoulder height, leans the head to see a face, lowers it; back to lantern | | `lantern` has a path of its own (`moves`) |
+| arms (carry) | tunic | spear upright in the right fist, shield on the left arm; for standing and walking | as amphora: upper body only, `carry: 'arms'` |
+| guard | tunic | at a post: spear foot on the ground, left hand on the rim of the shield that stands beside him; the weight goes over and back, looks left, ahead, right (20 s) | keep .85 m free to his left and .55 m to his right; the shield stands .47 m left and .35 m ahead, nothing may be there |
+| drill | tunic | wooden sword and shield against a post: a thrust, a cut from above, a low thrust, back behind the shield to breathe (11 s, loops) | post .9 m ahead, 1.75 m high, about .075 m thick (radius); the sword is on it at .95, 2.75 and 4.45 s |
+| stick, command | tunic | the captain's own arms and guard: the vine stick low in the right hand; the stick held across in both hands, tapped into the left palm | never named in a day: `people.json` (`own`) gives him these when a step says arms or guard |
 
 `cup` is the shallow silver wine cup. The bronze goblet that had this name before is now `beaker` (recline_talk).

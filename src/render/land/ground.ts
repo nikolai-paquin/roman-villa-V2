@@ -33,7 +33,7 @@ const F = this.field.image.data as Uint8Array, h = new Uint16Array(nx * nz * 2);
   cloud(xz: N, metres: number): N { return texture(this.noise, xz.div(metres)); }
   height(xz: N): N { return (texture(this.tall, this.at(xz)) as N).level(0).r; }
   /** How much of the open sky reaches a point on or above the land: little under trees, along walls and between vines, all of it higher up. */
-  sky(p: N): N { const xz = p.xz, q = this.at(xz), e = q.sub(.5).abs(), on = e.x.lessThan(.499).and(e.y.lessThan(.499)), house = xz.x.greaterThan(29.4).and(xz.x.lessThan(110.4)).and(xz.y.greaterThan(33)).and(xz.y.lessThan(79)); const t = (texture(this.tall, q) as N).level(0), open = t.g, up = p.y.sub(t.r); return on.and(house.not()).select(mix(open, float(1), smoothstep(.5, 4.6, up)).max(.06), float(1)); }
+  sky(p: N): N { const xz = p.xz, q = this.at(xz), e = q.sub(.5).abs(), on = e.x.lessThan(.499).and(e.y.lessThan(.499)), house = xz.x.greaterThan(30.02).and(xz.x.lessThan(110.4)).and(xz.y.greaterThan(33.52)).and(xz.y.lessThan(78.48)) /* the outer faces of its walls: any wider, and a bright strip with a straight edge runs along them */; const t = (texture(this.tall, q) as N).level(0), open = t.g, up = p.y.sub(t.r); return on.and(house.not()).select(mix(open, float(1), smoothstep(.5, 4.6, up)).max(.06), float(1)); }
 }
 
 /** The field by the road as the plough left it: from x to x, from z to z. The furrows lie two feet apart and bend a little, as an ox team turns. */

@@ -52,6 +52,7 @@ def best_roll(c, F, k, g, Ro, po, step=15, near=None, span=180, extra=None, verb
 def holding(prop, g, bone=None, **more): return dict(hold(prop, g["k"], g["R"], g["p"], bone), **more)
 AMPH = [(.017, -.044), (.0235, -.034), (.0225, -.010), (.0245, .020), (.036, .050), (.060, .092), (.083, .150), (.101, .220), (.1105, .295), (.1125, .350), (.108, .398), (.094, .438), (.072, .468), (.053, .488), (.0435, .512), (.0405, .560), (.0405, .632), (.0430, .650), (.0525, .656), (.0560, .668), (.0560, .694), (.0520, .705)]      # as in held.py
 JAR = sround(AMPH, 80); JAR_AT = (.005, .16, .32, .42)
+GEAR_J = os.path.join(HERE, "../../sources/person/build/gear/gear.json"); SHIELD_BAR = json.load(open(GEAR_J))["bar"] if os.path.exists(GEAR_J) else [0, .6, .02]; SPEAR_AT = 1.02      # where the spear is held, above its foot
 def make_all(names=None):
     G = load() if os.path.exists(KEEP) else {}; q = {}
     def fist(k, r, **kw): return lambda: rod(k, r, **dict(dict(along=.012, loose=4.), **kw))
@@ -138,6 +139,13 @@ def make_all(names=None):
                 x = minimize(cost, ang[i, :2], method="Nelder-Mead", options=dict(maxiter=400)).x; ang[i, 0], ang[i, 1], ang[i, 2] = x[0], x[1], x[1]*.5
             m = np.mean([pad_of(k, ang, f_)[0] for f_ in ("middle", "ring")], 0); p = c0+d*((m-c0)@d); i_ = pad_of(k, ang, "middle")[0]; ang = close_on(k, sd_rod(p, d, r), (), ang, thumb=p+d*((i_-p)@d+.010)+up*r); return dict(k=k, fing=ang, R=axes(np.cross(d, -up)*1., d), p=p)
         q["pipe_"+k] = pipe
+    # the guards' things (cast/gear.py): origin at the butt, the pommel or the shield's lower rim
+    def at_height(g, y): return dict(g, p=g["p"]-g["R"][:, 2]*y)
+    q["spear"] = lambda: at_height(rod("r", .0126, tilt=14, along=.012, loose=4.), SPEAR_AT); q["vine"] = lambda: at_height(rod("r", .0135, tilt=20, along=.012, loose=4.), .20)
+    def wood_sword(): g = rod("r", .0135, tilt=26, along=.012, loose=4., thumb=(.046, .004, .9)); d = g["R"][:, 2]; x = nrm(np.cross(d, g["R"][:, 0])); return at_height(dict(g, R=np.stack([x, np.cross(d, x), d], 1)), .088)      # its edge, the thing's own x, looks out over the knuckles
+    q["wood_sword"] = wood_sword
+    def shield(): g = rod("l", .0128, tilt=4, along=.012, loose=4.); d, n = g["R"][:, 2], g["R"][:, 0]; R = np.stack([-d, n, -np.cross(d, n)], 1); bx, by, bz = SHIELD_BAR; return dict(k="l", fing=g["fing"], R=R, p=g["p"]-R@np.array([bx, -bz, by]))      # the bar lies fore and aft in the hanging fist, the shield outside the knuckles
+    q["shield"] = shield
     for n_, f_ in q.items():
         if (names and n_ in names) or (not names and n_ not in G): G[n_] = f_(); print("grip", n_, (G[n_]["fing"]+np.array([[0]*5]+[[33, 28, 17, 0, 0]]*4)).round(0).tolist())
     store(G); return G

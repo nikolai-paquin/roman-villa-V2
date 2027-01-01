@@ -1,7 +1,7 @@
 """Shared by the two fitting checks: clip frames of a garment family, posing, and the ray test."""
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]; from common import argv
 import numpy as np; from mathutils.bvhtree import BVHTree; from mathutils import Vector; from expo import *; from partlib import *; import cast, garb
-who = os.environ["WHO"]; fam = cast.CAST[who]["family"]; J = Joints(fam); k = J.s; Z = np.load(os.path.join(FAMDIR, fam+"_bones.npz")); clips = argv() or [n[:-2] for n in Z.files if n.endswith("_R")]; ix = {n: i for i, n in enumerate(J.names)}; GAP = .003
+who = os.environ["WHO"]; fam = cast.CAST[who]["family"]; J = Joints(fam); k = J.s; Z = np.load(os.path.join(FAMDIR, fam+"_bones.npz")); clips = [n for n in argv() if n+"_R" in Z.files] or [n[:-2] for n in Z.files if n.endswith("_R")]; ix = {n: i for i, n in enumerate(J.names)}; GAP = .003
 def frames(n): R, P, loop, yaw = body_clip(k, n); R = np.concatenate([R, Z[n+"_R"]], 1); P = np.concatenate([P, np.einsum('fjab,jb->fja', Z[n+"_R"], Z["H"])+Z[n+"_T"]], 1); R, P = finish(k, n, R, P, yaw, J.names); st = max(1, len(R)//20); return R[::st], P[::st]
 fr = [frames(n) for n in clips]; R = np.concatenate([a for a, _ in fr]); P = np.concatenate([b for _, b in fr]); T = P-np.einsum('fjab,jb->fja', R, J.H); lab = [n for n, (a, _) in zip(clips, fr) for _ in a]; NF = len(R)
 def wm(d): W = np.zeros((len(d["v"]), J.n)); [W.__setitem__((slice(None), ix[b]), W[:, ix[b]]+w) for b, w in d["W"].items()]; return W/np.maximum(W.sum(1, keepdims=True), 1e-9)

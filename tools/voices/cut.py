@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from scipy.io import wavfile
 from scipy.signal import butter,sosfiltfilt
 warnings.filterwarnings('ignore'); R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'); S=R+'/sources/voices/'; O=R+'/public/house/voices/'; os.makedirs(O,exist_ok=True); takes=json.load(open(S+'takes.json')); now={l['id']:l for L in json.load(open(S+'lines.json')).values() for l in L}; T=tempfile.mkdtemp(); HOP=.01; notes={}; jobs=[]
-QUIET={'night','knock','unbar','scene-price'}
+QUIET={'night','knock','unbar','scene-price','scene-shutter'}
 quiet=lambda l: l['when'] in QUIET or l['id'].rsplit('-',1)[0] in QUIET
 rows={r.split()[0]:[tuple(map(float,s.split(','))) for s in r.split()[1:]] for r in open(S+'cuts.txt').read().strip().split('\n')}
 if set(rows)!=set(takes): print('only in takes.json:',sorted(set(takes)-set(rows)),'only in cuts.txt:',sorted(set(rows)-set(takes))); sys.exit(1)

@@ -25,6 +25,8 @@
   "down": 20
  },
  "weave": "weave.ktx2",
+ "rings": "rings.ktx2",
+ "gear": "gear.glb",
  "families": {
   "tunic": {
    "file": "clips_tunic.glb",
@@ -67,6 +69,45 @@
         0.7575
        ],
        "note": "lies on the left shoulder, left hand on its outer handle"
+      }
+     ]
+    },
+    "arms": {
+     "seconds": 12.0,
+     "loop": true,
+     "layer": "upper",
+     "holds": [
+      {
+       "prop": "spear",
+       "hand": "right",
+       "bone": "hand_r",
+       "position": [
+        -0.0085,
+        0.0683,
+        -1.0013
+       ],
+       "quaternion": [
+        0.44867,
+        -0.50981,
+        -0.61053,
+        0.40748
+       ]
+      },
+      {
+       "prop": "shield",
+       "hand": "left",
+       "bone": "hand_l",
+       "position": [
+        -0.0532,
+        -0.6826,
+        0.0213
+       ],
+       "quaternion": [
+        -0.0093,
+        0.69251,
+        -0.00901,
+        0.72129
+       ]
       }
      ]
     },
@@ -306,6 +347,29 @@
       "note": "blades closed; leaves fall from the points at"
      }
     },
+    "command": {
+     "seconds": 18.0,
+     "loop": true,
+     "layer": "full",
+     "holds": [
+      {
+       "prop": "vine",
+       "hand": "right",
+       "bone": "hand_r",
+       "position": [
+        0.0255,
+        -0.0327,
+        -0.1869
+       ],
+       "quaternion": [
+        0.57063,
+        0.44128,
+        0.54747,
+        0.42419
+       ]
+      }
+     ]
+    },
     "cut": {
      "seconds": 5.2,
      "loop": true,
@@ -444,6 +508,65 @@
        ]
       }
      ]
+    },
+    "drill": {
+     "seconds": 11.0,
+     "loop": true,
+     "layer": "full",
+     "holds": [
+      {
+       "prop": "wood_sword",
+       "hand": "right",
+       "bone": "hand_r",
+       "position": [
+        0.03,
+        -0.052,
+        -0.0758
+       ],
+       "quaternion": [
+        0.59294,
+        0.41081,
+        0.56892,
+        0.39496
+       ]
+      },
+      {
+       "prop": "shield",
+       "hand": "left",
+       "bone": "hand_l",
+       "position": [
+        -0.0532,
+        -0.6826,
+        0.0213
+       ],
+       "quaternion": [
+        -0.0093,
+        0.69251,
+        -0.00901,
+        0.72129
+       ]
+      }
+     ],
+     "works_on": [
+      {
+       "kind": "post",
+       "at": [
+        0.0,
+        0.0,
+        0.9
+       ],
+       "top": 1.75,
+       "note": "a post as thick as a thigh or less, r .075"
+      }
+     ],
+     "moments": {
+      "hit": [
+       0.95,
+       2.75,
+       4.45
+      ],
+      "note": "the sword is on the post at these seconds"
+     }
     },
     "fill": {
      "seconds": 4.9667,
@@ -594,6 +717,51 @@
        0
       ]
      }
+    },
+    "guard": {
+     "seconds": 20.0,
+     "loop": true,
+     "layer": "full",
+     "holds": [
+      {
+       "prop": "spear",
+       "hand": "right",
+       "bone": "hand_r",
+       "position": [
+        -0.0085,
+        0.0683,
+        -1.0013
+       ],
+       "quaternion": [
+        0.64816,
+        -0.31507,
+        -0.39236,
+        0.57156
+       ],
+       "planted": [
+        -0.352,
+        0.0,
+        0.33
+       ]
+      }
+     ],
+     "lies": [
+      {
+       "prop": "shield",
+       "on": "floor",
+       "at": [
+        0.47,
+        0.0,
+        0.35
+       ],
+       "quaternion": [
+        -0.04267,
+        0.20771,
+        0.00907,
+        0.97722
+       ]
+      }
+     ]
     },
     "heave": {
      "seconds": 2.8,
@@ -4157,6 +4325,29 @@
      "seconds": 14.0,
      "loop": true,
      "layer": "full"
+    },
+    "stick": {
+     "seconds": 12.0,
+     "loop": true,
+     "layer": "upper",
+     "holds": [
+      {
+       "prop": "vine",
+       "hand": "right",
+       "bone": "hand_r",
+       "position": [
+        0.0255,
+        -0.0327,
+        -0.1869
+       ],
+       "quaternion": [
+        0.11943,
+        0.60832,
+        0.78171,
+        0.0679
+       ]
+      }
+     ]
     },
     "stir": {
      "seconds": 10.0,
@@ -8669,6 +8860,226 @@
      16.66
     ]
    }
+  },
+  "captain": {
+   "name": "Macer",
+   "family": "tunic",
+   "file": "captain.glb",
+   "height": 1.78,
+   "scale": 1.0409,
+   "eyeHeight": 1.6681,
+   "far": "far_captain",
+   "weave": {
+    "mail": [
+     59.03,
+     59.03
+    ],
+    "cloth": [
+     49.0,
+     33.94
+    ],
+    "mantle": [
+     40.92,
+     14.57
+    ]
+   },
+   "gear": [
+    {
+     "prop": "crested",
+     "bone": "head"
+    },
+    {
+     "prop": "sword",
+     "bone": "pelvis",
+     "hang": [
+      -0.226,
+      0.918,
+      0.034
+     ]
+    },
+    {
+     "prop": "greave_l",
+     "bone": "calf_l"
+    },
+    {
+     "prop": "greave_r",
+     "bone": "calf_r"
+    }
+   ],
+   "own": {
+    "arms": "stick",
+    "guard": "command"
+   }
+  },
+  "guard1": {
+   "name": "Sabidius",
+   "family": "tunic",
+   "file": "guard1.glb",
+   "height": 1.76,
+   "scale": 1.0292,
+   "eyeHeight": 1.6494,
+   "far": "far_guard1",
+   "weave": {
+    "mail": [
+     59.03,
+     59.03
+    ],
+    "cloth": [
+     49.0,
+     33.94
+    ]
+   },
+   "gear": [
+    {
+     "prop": "helmet",
+     "bone": "head"
+    },
+    {
+     "prop": "sword",
+     "bone": "pelvis",
+     "hang": [
+      -0.226,
+      0.918,
+      0.034
+     ]
+    }
+   ]
+  },
+  "guard2": {
+   "name": "Acco",
+   "family": "tunic",
+   "file": "guard2.glb",
+   "height": 1.8,
+   "scale": 1.0526,
+   "eyeHeight": 1.6868,
+   "far": "far_guard2",
+   "weave": {
+    "mail": [
+     59.03,
+     59.03
+    ],
+    "cloth": [
+     49.0,
+     33.94
+    ]
+   },
+   "gear": [
+    {
+     "prop": "helmet",
+     "bone": "head"
+    },
+    {
+     "prop": "sword",
+     "bone": "pelvis",
+     "hang": [
+      -0.226,
+      0.918,
+      0.034
+     ]
+    }
+   ]
+  },
+  "guard3": {
+   "name": "Helvius",
+   "family": "tunic",
+   "file": "guard3.glb",
+   "height": 1.74,
+   "scale": 1.0175,
+   "eyeHeight": 1.6306,
+   "far": "far_guard3",
+   "weave": {
+    "mail": [
+     59.03,
+     59.03
+    ],
+    "cloth": [
+     49.0,
+     33.94
+    ]
+   },
+   "gear": [
+    {
+     "prop": "helmet",
+     "bone": "head"
+    },
+    {
+     "prop": "sword",
+     "bone": "pelvis",
+     "hang": [
+      -0.226,
+      0.918,
+      0.034
+     ]
+    }
+   ]
+  },
+  "guard4": {
+   "name": "Dento",
+   "family": "tunic",
+   "file": "guard4.glb",
+   "height": 1.72,
+   "scale": 1.0058,
+   "eyeHeight": 1.6119,
+   "far": "far_guard4",
+   "weave": {
+    "mail": [
+     59.03,
+     59.03
+    ],
+    "cloth": [
+     50.5,
+     33.94
+    ]
+   },
+   "gear": [
+    {
+     "prop": "helmet",
+     "bone": "head"
+    },
+    {
+     "prop": "sword",
+     "bone": "pelvis",
+     "hang": [
+      -0.226,
+      0.918,
+      0.034
+     ]
+    }
+   ]
+  },
+  "guard5": {
+   "name": "Masgava",
+   "family": "tunic",
+   "file": "guard5.glb",
+   "height": 1.77,
+   "scale": 1.0351,
+   "eyeHeight": 1.6587,
+   "far": "far_guard5",
+   "weave": {
+    "mail": [
+     59.03,
+     59.03
+    ],
+    "cloth": [
+     49.0,
+     33.94
+    ]
+   },
+   "gear": [
+    {
+     "prop": "helmet",
+     "bone": "head"
+    },
+    {
+     "prop": "sword",
+     "bone": "pelvis",
+     "hang": [
+      -0.226,
+      0.918,
+      0.034
+     ]
+    }
+   ]
   }
  }
 }

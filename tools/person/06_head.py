@@ -136,6 +136,19 @@ if KK["beard"]:      # grown beard: short cards on the jaw, chin, cheeks and lip
             for e in (-.5, .5): pts.append(o_+sv*w_*e*(1 if tt < .9 else .45)+n*tw*e*w_*tt); nv = n+sv*e*.5+d*.1; nrm.append(nv/np.linalg.norm(nv))
         gy = np.clip(q["grey"]+r.normal(0, .12)+(.25*ch if .1 < q["grey"] < .9 else 0), 0, 1); tile = 2+int(np.clip(np.floor(gy*3.6), 0, 3))+(4 if r.random() < .5 else 0); u0 = .004+tile*.0995+r.uniform(0, .039); UV = np.array([(u0+.056*(j % 2), .39+.60*(j//2)/2) for j in range(6)]); FD.add(pts, [(0, 2, 3, 1), (2, 4, 5, 3)], UV, "hair", "head", n=nrm, morph=dict(mouth=np.tile(Mm[i], (6, 1))))
     print("beard cards", len(pick))
+if KK.get("moust"):      # a long moustache in the manner of the Gauls: from the middle of the lip outward, then hanging past the corners of the mouth
+    q = KK["moust"]; r = np.random.default_rng(29); Mm = np.einsum('nk,nkj->nj', DB, mouth[DT]); m_ = (np.abs(DP[:, 0]) < .031) & (DP[:, 1] < -.10) & (DP[:, 2] > 1.5445+.10*np.abs(DP[:, 0])*0) & (DP[:, 2] < 1.5585-.20*np.maximum(np.abs(DP[:, 0])-.012, 0)); cand = r.choice(np.where(m_)[0], min(q["n"]*14, int(m_.sum())), replace=False); a_ = m_.sum()/len(DP)*area_; rad = np.sqrt(a_/q["n"])*.62; T = cKDTree(DP[cand]); alive = np.ones(len(cand), bool); pick = []
+    for a in range(len(cand)):
+        if alive[a]: pick.append(cand[a]); alive[T.query_ball_point(DP[cand[a]], rad)] = False
+        if len(pick) >= q["n"]: break
+    for i in pick:
+        p, n = DP[i], DN[i]; sg = np.sign(p[0]) or 1.; ax_ = abs(p[0]); L = r.uniform(*q["len"])*(.62+.38*sstep(.002, .020, ax_)); a = r.normal(0, .12); hm = q["h"]*r.uniform(.5, 1.15); pts, nrm = [], []; w_ = q["w"]*r.uniform(.8, 1.2); o_ = p-n*.0004; d = np.array([sg*(.95-.45*sstep(.012, .028, ax_)), -.10, -.42+a-.55*sstep(.012, .028, ax_)]); d -= n*(d@n)*.9; d /= np.linalg.norm(d); N_ = 4
+        for k_ in range(N_):
+            u = k_/(N_-1); ins = (DP[TR.query(o_)[1]]); nn = DN[TR.query(o_)[1]]; hh = (o_-ins)@nn; want = hm*(1.15*np.sin(np.pi*min(u*.9+.12, 1))+.25)+(.0010 if u > 0 else -.0004); o_ = o_+nn*(want-hh)*(1 if k_ else 0); sv = np.cross(nn, d); sv /= np.linalg.norm(sv)
+            for e in (-.5, .5): pts.append(o_+sv*w_*e*(1.1 if u < .7 else .55)); nv = nn+sv*e*.6; nrm.append(nv/np.linalg.norm(nv))
+            d = d+np.array([-sg*.16, -.05, -.62])*(.55+.45*u); d /= np.linalg.norm(d); o_ = o_+d*L/(N_-1)
+        tile = 2+r.integers(0, 3)+(4 if r.random() < .5 else 0); u0 = .004+tile*.0995+r.uniform(0, .039); UV = np.array([(u0+.056*(j % 2), .39+.60*(j//2)/(N_-1)) for j in range(2*N_)]); FD.add(pts, [(2*j, 2*j+2, 2*j+3, 2*j+1) for j in range(N_-1)], UV, "hair", "head", n=nrm, morph=dict(mouth=np.tile(Mm[i], (2*N_, 1))*np.repeat(np.linspace(1, .55, N_), 2)[:, None]))
+    print("moustache cards", len(pick))
 B.done("eyeballs"); FD.done("face_detail", NAMES)
 # ---------------------------------------------------------------- hair cards
 H = Build(); ed = hl.edge(DP); az = np.abs(hl.azimuth(DP)); ear = (np.abs(DP[:, 0]) > .0705) & (DP[:, 2] < 1.617) & (DP[:, 1] > -.062) & (DP[:, 1] < -.022); ok = (ed > .0008) & ~ear & (DP[:, 2] > 1.53); FL = hl.flow(DP, DN)

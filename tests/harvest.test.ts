@@ -43,3 +43,8 @@ test('a visitor can climb into the tank, tread the grapes and step out again', a
   const before = s.harvest.get('pulp'); for (let i = 0; i < 3 / DT; i++) s.step(idle()); assert.ok(s.harvest.get('pulp') !== before || s.harvest.get('tank') < 60, 'treading did nothing');
   for (let i = 0; i < 2 / DT; i++) s.step({ ...idle(), forward: i < 10 ? 1 : 0 }); assert.equal(s.wade, null, 'walking did not step out'); assert.ok(Math.hypot(s.pos[0] - feet[0], s.pos[2] - feet[2]) < .4, 'they came out somewhere else');
 });
+test('whoever meets the ox cart in the gateway steps out of its road', async () => {
+  const sim = await makeSim(); sim.setHours(12); const c = sim.cart!, who = sim.people.find(p => p.def.id === 'watchman')!; let s = 0; while (Math.hypot(c.point(s)[0] - 31.2, c.point(s)[1] - 55.4) > .3) s += .05;
+  c.put(s, 'press'); sim.driver = sim.people.find(p => p.def.id === 'carter')!; who.gone = false; [who.pos[0], who.pos[1], who.pos[2]] = [c.yoke[0] + 1.3, 0, c.yoke[1] - .8]; assert.equal(sim.aside(who), null, 'the cart is not waiting for anybody yet'); c.waiting = 2;
+  const end = sim.aside(who)?.at(-1); assert.ok(end, 'nowhere to step aside'); for (let d = 0; d < 9; d += .25) { const [x, z] = c.point(c.s + d); assert.ok(Math.hypot(end[0] - x, end[2] - z) > 1.4, `still in the road ${d} m on`); }
+});

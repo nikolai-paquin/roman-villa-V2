@@ -1,0 +1,4 @@
+// The small repeating picture of mail (rings.py) -> public/house/people/rings.ktx2
+import { encodeToKTX2 } from 'ktx2-encoder'; import { renameSync, statSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import sharp from 'sharp';
+const { data, info } = await sharp(fileURLToPath(new URL('../../../sources/person/tex/rings.png', import.meta.url))).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), f = fileURLToPath(new URL('../../../public/house/people/rings.ktx2', import.meta.url));
+writeFileSync(f + '.part', await encodeToKTX2(new Uint8Array(4), { generateMipmap: true, needSupercompression: true, imageDecoder: async () => ({ width: info.width, height: info.height, data: new Uint8Array(data) }), isPerceptual: false, isSetKTX2SRGBTransferFunc: false, isUASTC: true, uastcLDRQualityLevel: 1, enableRDO: true, rdoQualityLevel: 1.5 })); renameSync(f + '.part', f); console.log('rings.ktx2', Math.round(statSync(f).size / 1024) + ' KB');

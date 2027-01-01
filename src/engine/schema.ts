@@ -39,7 +39,8 @@ export type Shape = 'box' | 'cyl' | 'cone' | 'ball';
 /** A fixed plain block. `at` is the centre of its base. */
 export interface Prop { shape: Shape; at: Vec3; size: Vec3; color: string; rotY?: number; solid?: boolean;
   /** What it is, for the modelled room that takes the block's place. */ look?: string;
-  /** Name of a finished model that stands here instead of the block (turned by rotY). */ model?: string; /** Leans the model back this far, for things stood against something. */ lean?: number }
+  /** Name of a finished model that stands here instead of the block (turned by rotY). */ model?: string; /** Leans the model back this far, for things stood against something. */ lean?: number;
+  /** Only there to be walked into: part of a model beside it, such as the raised head of a skin on the floor. */ unseen?: boolean }
 export interface Movable { /** Name of the finished model that stands in for the parts on screen. */ model?: string;
   id: string; name: string; how: 'carry' | 'drag'; mass: number; at: Vec3; rotY?: number;
   /** Boxes relative to the centre of the object's base. */
@@ -63,7 +64,7 @@ export interface Spot { id: string; at: Vec3; yaw: number;
   /** Not for the visitor. */ own?: boolean }
 /** One thing to do: where (the first free of several), which movement, and for how many real seconds. */
 export interface Step { at: string | string[]; do: string; for: [number, number];
-  /** Carried on the way there and while standing there. */ carry?: 'carry' | 'shoulder' | 'lantern' | 'amphora';
+  /** Carried on the way there and while standing there. */ carry?: 'carry' | 'shoulder' | 'lantern' | 'amphora' | 'arms';
   /** A conversation that runs while its people are in place. */ scene?: string;
   /** Opens or shuts a door on arrival. */ door?: [string, boolean];
   /** Work that moves the harvest on. It is only done while there is something to do it with. */ job?: Job;
@@ -77,7 +78,8 @@ export interface Step { at: string | string[]; do: string; for: [number, number]
   /** Fills the visitor's cup, if it is near. */ pours?: boolean;
   /** Something of this kind is said on arrival. */ say?: Line['when'];
   /** Opens this door for whoever has knocked. */ open?: string;
-  /** Plays only while this person plays, and listens in between. */ along?: string }
+  /** Plays only while this person plays, and listens in between. */ along?: string;
+  /** Goes on together with this person, whose list has as many steps: neither leaves until both have come. */ pair?: string }
 /** One piece of harvest work. Exactly one of: take something into the hands, give what the hands hold, put an empty vessel down, or turn one thing into others where it lies. */
 export interface Job { take?: string; give?: string; put?: 'basket' | 'amphora'; from?: string; to?: [store: string, share: number][];
   /** Counts the emptied basket into this store. */ into?: string; /** What is taken comes in a counted basket, to be brought back to this store. */ back?: string;

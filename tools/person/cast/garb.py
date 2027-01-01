@@ -2,6 +2,7 @@
 import os
 STEWARD = dict(HW=.432, LEN=1.152, NECK=.132, ARMO=.288, BELT_S=.576, Z_BELT=1.04, TILT=.012, seed=4, mend_both=False, gather=.012, elbow=0.,
     cloth=(.600, .515, .375), shade=(0., -.012, -.035), hem=.50, hem_c=(.235, .170, .105), spots=1., sweat=1., stripes=None, wear=0., belt=None, belt_w=.027, leather=(1., 1., 1.), shoes="sandals")
+GUARD = dict(mail=True, shoes="caligae", shoe_c=(.115, .058, .028), HW=.384, ARMO=.264, BELT_S=.540, LEN=1.068, belt_w=.040, leather=(.80, .55, .45), mend_both=True, cloth=(.225, .032, .024), shade=(.010, -.004, -.004), hem=.38, hem_c=(.17, .095, .065), spots=.05, sweat=.4, wear=.35, metal_c=(.52, .31, .115), metal_r=.30, rust=.15)
 GARB = {
  "steward": {},
  "doorkeeper": dict(HW=.456, BELT_S=.516, LEN=1.080, belt_w=.040, seed=14, mend_both=True, cloth=(.082, .098, .047), shade=(.02, -.01, -.02), hem=.38, hem_c=(.115, .105, .055), spots=.5, sweat=.8, belt=(.200, .030, .024)),
@@ -35,5 +36,12 @@ GARB = {
  "lyrist": dict(by_height=True, lay=dict(full=.10), feast=("ribbon", "sleeves"), linen_c=(.400, .520, .345), calm_belt=30, HW=.444, LEN=1.512, ARMO=.264, BELT_S=.372, Z_BELT=1.195, TILT=.004, belt_w=.030, gather=.010, seed=224, mend_both=True, cloth=(.400, .520, .345), shade=(-.02, .01, -.01), hem=.10, hem_c=(.30, .35, .22), spots=0., sweat=.10, belt=(.66, .60, .47), leather=(.95, .82, .70)),
  "piper": dict(extras=("band",), band_w=.026, linen_c=(.700, .680, .610), bands=dict(w=.066, k=.50, c=(.500, .272, .074)), HW=.444, BELT_S=.540, LEN=1.344, belt_w=.030, seed=234, mend_both=True, cloth=(.680, .630, .510), hem=.14, hem_c=(.40, .33, .22), spots=.15, sweat=.35, belt=(.150, .045, .028)),
  "escort": dict(feast=("wrist",), cloak=dict(kind="pinned", calm=1.2, hold=.54, cloth=(.088, .050, .028), dirt=.35, dirt_c=(.13, .10, .07), wear=.35, ease=.085, folds=9, bend=44, nu=84, nv=38, top=1.462, hem=[(-84, 1.24), (-60, 1.05), (-25, .90), (20, .85), (55, .91), (85, 1.02), (112, .94), (135, .72), (165, .54), (205, .52), (240, .60), (262, .82), (274, 1.08)]), metal_c=(.34, .20, .085), metal_r=.36, rust=.3, rust_c=(.10, .12, .075), shoes="boots", boot_top=.205, shoe_c=(.050, .030, .020), leather=(.62, .50, .46), HW=.468, BELT_S=.528, LEN=1.092, belt_w=.070, seed=244, mend_both=True, cloth=(.047, .048, .052), hem=.30, hem_c=(.13, .11, .08), spots=.2, sweat=.5, wear=.35),
+ # the armed guard: one cut and one madder red for all of them, a narrower tunic (a mail shirt goes over it, mail.py), marching boots, no belt of leather over the wool but the soldier's belt over the mail
+ "captain": dict(GUARD, medals=True, cloak=dict(kind="pinned", calm=1.2, hold=.54, cloth=(.222, .0176, .0128), dirt=.2, dirt_c=(.13, .10, .07), wear=.25, ease=.085, folds=9, bend=44, nu=84, nv=38, top=1.470, hem=[(-84, 1.285), (-60, 1.272), (-25, 1.268), (20, 1.262), (50, 1.17), (75, 1.02), (112, .88), (135, .66), (165, .46), (205, .44), (240, .54), (262, .80), (274, 1.08)]), seed=301, HW=.384, cloth=(.255, .030, .022), hem=.18, wear=.15, spots=.05),
+ "guard1": dict(GUARD, seed=311),
+ "guard2": dict(GUARD, seed=321, cloth=(.205, .034, .026), wear=.5),
+ "guard3": dict(GUARD, seed=331, cloth=(.245, .034, .024), wear=.2),
+ "guard4": dict(GUARD, seed=341, HW=.396, cloth=(.185, .030, .026), wear=.7, hem=.5),
+ "guard5": dict(GUARD, seed=351, cloth=(.215, .032, .024), wear=.4),
 }
 def get(who=None): k = dict(STEWARD); k.update(GARB.get(who or os.environ.get("WHO", "steward"), {})); return k

@@ -1,8 +1,8 @@
 # Roman villa
 
-A Roman country villa you can walk around in, in the browser: the house with its painted rooms, the farm, the gardens, the vineyard and the hills behind. It is the grape harvest of 39 BC. The people who live and work there keep to their own day, from the baker before dawn to the night watch, and you can talk to them, pick things up, open doors, tread grapes and stay for dinner.
+A Roman country villa you can walk around in, in the browser: the house with its painted rooms, the farm, the gardens, the vineyard and the hills behind. It is the grape harvest of 39 BC. The owner was Julius Caesar's engineer in Gaul and came home rich, so the house is full of statues, skins, ivory and the spoils of his war, and armed men keep the gate and walk the walls. The people who live and work there keep to their own day, from the baker before dawn to the night watch, and you can talk to them, pick things up, open doors, tread grapes and stay for dinner.
 
-**[Walk in](https://roman-villa.roman-villa.workers.dev/)**. It works in a recent Chrome, Edge, Safari or Firefox. A first visit fetches about 300 MB on a computer and 70 MB on a phone, so give it a minute.
+**[Walk in](https://roman-villa.roman-villa.workers.dev/)**. It works in a recent Chrome, Edge, Safari or Firefox. A first visit fetches about 360 MB on a computer and 70 MB on a phone, so give it a minute.
 
 ![The colonnade and garden court of the villa](public/title/garden.webp)
 
@@ -25,7 +25,7 @@ The house and its people are invented. The voices, and many of the pictures, obj
 - `node tools/day.ts 6 2 steward` lets the household live from six o'clock for two hours and prints what the steward does
 - `node tools/bake-harvest.ts --dry` lives through one harvest day and prints how full every vat and jar is, half hour by half hour
 - `npm run build` makes the version to put online, in `dist/`
-- `node tools/weigh.mjs dist` adds up the core that every device needs before anything can be drawn (limit: 50 MB). The menu fetches more: about 300 MB on a computer and 70 MB on a phone, see Loading
+- `node tools/weigh.mjs dist` adds up the core that every device needs before anything can be drawn (limit: 50 MB). The menu fetches more: about 360 MB on a computer and 70 MB on a phone, see Loading
 
 Add to the address: `?quality=phone` for the phone version (phones get it by themselves), `?touch` for its controls, `?quality=lite` for weaker laptops, `?quality=full` to insist on the full picture, `?webgl` to force the older graphics mode, `?blocks` for the plain grey estate, `?fresh` to ignore the last visit.
 
@@ -47,7 +47,7 @@ The bar on the menu (`src/loading.ts`) shows how much is done, what is coming in
 
 Small things far away are left out of the costly passes, and out of the picture once they are a speck (`src/render/thin.ts`). It must never touch anything that moves by itself, such as herds: those are drawn in one go, and the place of their shape says nothing about where they are (`tests/thin.test.ts`).
 
-Having everything ready has its price: a computer fetches about 300 MB before the walk (people 94, surfaces 70, rooms 70, objects and animals 37, land 20). At 50 megabits a second that is about 50 seconds, on the first visit only.
+Having everything ready has its price: a computer fetches about 360 MB before the walk (people 112, objects and animals 80, surfaces 70, rooms 65, land 23). At 50 megabits a second that is about a minute, on the first visit only.
 
 Most of the waiting is the graphics card's driver making a program for each kind of surface, so the fewer kinds there are, the sooner one walks in: use a material that exists before making another. A program also depends on the lights, the number of samples and the pass it is drawn in, so a thing rehearsed in one pass is not ready for another. Numbers that are the same for a whole picture (daylight, lamps, a place's brightness) belong in the `uniform` of `src/render/shared.ts`, which is sent once per picture and not once per thing drawn.
 
@@ -125,9 +125,13 @@ Put a model in `sources/objects/<name>.glb`, add its real size to `tools/objects
 
 `zsh tools/house/held.sh` makes the small things: what people hold, the tables beside the couches, the dishes of food.
 
+What makes the house rich is in one list, `worlds/roman-villa/riches.ts`: statues, trophies, skins, carpets, hangings and where each stands. Skins, carpets, hangings and plinths are made by `tools/objects/cloths.py`; `zsh tools/objects/drape.sh` throws a skin over a piece of furniture by letting it fall. After anything new has come in, `zsh tools/objects/shade.sh` writes the simple shapes that cast its shadow in the baked light, and the rooms it stands in need `tools/house/make.sh` again (for the entry, atrium, study and garden court: `tools/proof/bake.py`).
+
 ## People
 
 Who lives here, what they do all day and what they say is in `worlds/roman-villa/household.ts`. A day is a list of blocks, a block is a list of steps, and a step is a place, a movement and a time. `src/engine/people.ts` walks them there and keeps seats from being taken twice. `tools/person/cast/` makes their bodies, clothes and movements in Blender (`tools/house/CAST.md` says who looks like what), and `src/render/people.ts` draws them.
+
+The guards have a file of their own, `worlds/roman-villa/guards.ts`: their posts, the walk round the walls and the watches. Two people who go somewhere side by side name each other in `pair`; each then waits at every stop until the other has come (`expects` in `people.ts`).
 
 Two things the page does to people as they are drawn (`src/render/people.ts`). Each person's skin has its own brightness in `SKIN`, because the pictures differ a lot: one setting for all turned the fair ones to chalk. Give a new person a line there. And clothes are modelled standing with the arms down, so a raised arm opens cloth that was crushed under it: the page leans on the real surface wherever the stored folds point the wrong way, and never lets the stored shading go black.
 

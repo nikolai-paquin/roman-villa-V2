@@ -8,6 +8,8 @@ for m in bpy.data.materials: surface(m,m.name,True)
 for o in list(sc.collection.objects):
     if o.name.startswith('loose_'): bpy.data.objects.remove(o)
 surroundings()
+for p in SH['heroProps']:
+    if p.get('model'): standin(p)
 def join(at):
     L=[o for o in sc.collection.objects if o.name.startswith(at+'_')]; bpy.ops.object.select_all(action='DESELECT')
     for o in L: o.select_set(True)
@@ -79,7 +81,7 @@ for st in STEPS:
         for at in WHAT: save('lamps',at,bake(at,True,True))
         for o in [o for o in sc.collection.objects if o.name.startswith('lamp')]: bpy.data.objects.remove(o)
     elif st=='night':
-        off(); w=sc.world; sky(SH['suns'][0]); nt=w.node_tree; bg=nt.nodes['Background']; [nt.links.remove(l) for l in list(bg.inputs[0].links)]; bg.inputs[0].default_value=(.45,.62,1,1); bg.inputs[1].default_value=.012
+        off(); sky(SH['suns'][0]); w=sc.world; nt=w.node_tree; bg=nt.nodes['Background']; [nt.links.remove(l) for l in list(bg.inputs[0].links)]; bg.inputs[0].default_value=(.45,.62,1,1); bg.inputs[1].default_value=.012
         for at in WHAT: save('night',at,bake(at,True,True))
     else:
         i=int(st); s=SH['suns'][i]; c=np.array(cal['times'][i]['sun']); m=max(c.max(),1e-6); off(); sky(s,False,cal['scale']); a={at:bake(at,True,True) for at in WHAT}; dark(); o=lamp(s,m,tuple(c/m),.55); o.hide_render=False

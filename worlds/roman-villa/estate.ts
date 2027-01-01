@@ -4,6 +4,7 @@ import { evenings, stands, watchdog } from './evening.ts';
 import { notes } from './notes.ts';
 import { sounds } from './sounds.ts';
 import { household } from './household.ts';
+import { riches } from './riches.ts';
 import type { Complex, Door, Movable, Opening, Paint, PersonDef, Place, Prop, Rect, Room, Task, Tree, World } from '../../src/engine/schema.ts';
 
 /*
@@ -62,7 +63,7 @@ const houseRooms: Room[] = [
   room('hall', 'Painted hall', H(32.25, 38.5, 9, 6), 4.6, red, mosaic),
 ];
 
-const cells = Array.from({ length: 6 }, (_, k) => room(`cell${k + 1}`, `Workers' room ${k + 1}`, [35 + k * 4.15, 34, 3.7, 3.95], 2.9, rough, dirt));
+const cells = Array.from({ length: 6 }, (_, k) => room(`cell${k + 1}`, k < 5 ? `Workers' room ${k + 1}` : "Guards' room", [35 + k * 4.15, 34, 3.7, 3.95], 2.9, rough, dirt));
 const farmRooms: Room[] = [
   room('yard', 'Farmyard', [34.5, 40.5, 29.5, 30], null, farmwall, dirt),
   room('overseer', "Overseer's room", [30.5, 34, 4.05, 6], 2.9, plain, cocciopesto),
@@ -314,9 +315,9 @@ for (let x = 17; x < 24.2; x += 2.05) for (const z of [1.9, 3.95, 6]) put('doliu
 const farm = (look: string, x: number, z: number, w: number, hh: number, d: number, face: keyof typeof FACE = 's', more: Partial<Prop> & { y?: number } = {}) => put(look, x - HX, z - HZ, w, hh, d, face, more);
 // Overseer's room, for Davus and Chreste
 farm('pallet', 32, 34.5, .9, .52, 1.9, 'w'); farm('pallet', 30.98, 37, .9, .52, 1.9); farm('table', 30.82, 39.05, 1.3, .74, .6, 'e'); farm('chest', 34.28, 36.6, 1, .55, .5, 'w');
-// Workers' rooms: two beds each, one along the side wall and one along the back; the last room is the blanket store
+// Workers' rooms: two beds each, one along the side wall and one along the back; the last room is the guards', with three beds
 for (let k = 0; k < 5; k++) { const x = 35 + k * 4.15; farm('pallet', x + .47, 35.05, .85, .52, 1.9); farm('pallet', x + 2.68, 34.46, .85, .52, 1.9, 'w'); farm('chest', x + 3.46, 36.6, .8, .45, .42, 'w'); }
-farm('shelf', 57.6, 34.24, 3.2, 1.8, .45); farm('baskets', 56.3, 36.4, .8, .9, 1.2); farm('chest', 59.2, 36.6, .9, .5, .45, 'w');
+farm('pallet', 56.22, 35.05, .85, .52, 1.9); farm('pallet', 58.43, 34.46, .85, .52, 1.9, 'w'); farm('pallet', 56.22, 37, .85, .52, 1.9); farm('chest', 59.2, 36.6, .9, .5, .45, 'w');
 // Farm kitchen
 farm('hearth', 60.72, 34.58, 1.5, .85, 1.1); farm('worktable', 62.76, 34.4, 1.4, .85, .75); farm('shelf', 60.11, 36.6, 1.7, 1.7, .4, 'e'); farm('millstand', 63.08, 36.75, .5, .734, .5, 's', { shape: 'cyl' });
 // Porch: benches to eat on, jars and empty baskets
@@ -382,6 +383,12 @@ for (let x = 70; x < 102; x += 4.5) tree('bay', x, 32, 2.6);
 for (const [x, z, hh] of [[67.7, 9, 5.6], [68.2, 13.2, 5], [67.6, 17.2, 5.4], [71.2, 21.9, 5.2], [75.6, 22.2, 5.6], [79.2, 21.6, 4.8]]) tree('bay', x, z, hh);
 
 const movables: Movable[] = [];
+const treasure = riches(HX, HZ); props.push(...treasure.props);
+// The guards: two posts to practise at in the yard, a bench under the lodge wall, and what a man off duty leaves by his bed
+const arms = (model: string, x: number, z: number, [w, h, d]: [number, number, number], rotY: number, lean = 0, y = 0, solid = false) => props.push({ shape: 'box', at: [x, y, z], size: [w, h, d], color: '#8a4030', model, rotY, ...(lean ? { lean } : {}), solid });
+for (const [x, turn] of [[52, .2], [55, -.5]]) arms('palus', x, 49.65, [.49, 1.78, .49], turn, 0, 0, true); farm('bench', 34.93, 47.4, 1.7, .45, .38, 'e');
+arms('guardshield', 59.16, 35.4, [.65, 1.2, .26], -Math.PI / 2, .16); arms('spears', 59.34, 35.9, [.25, 2.14, .03], -Math.PI / 2, .07); arms('guardhelmet', 59.18, 36.82, [.31, .3, .18], -Math.PI / 2 + .3, 0, .5);
+arms('guardshield', 30.78, 51.9, [.65, 1.2, .26], Math.PI / 2, .16); arms('spears', 33.86, 49.1, [.25, 2.14, .03], -Math.PI / 2, .07);
 const crate = (id: string, x: number, z: number, y = 0, s = .42, mass = 7) => movables.push({ id, name: 'Box', how: 'carry', mass, at: [x, y, z], parts: [{ at: [0, s / 2, 0], size: [s * 1.25, s, s], color: '#b98a52' }] });
 crate('box-atrium', HX + 9, HZ + 18.3); crate('box-yard', 41.2, 60.6); crate('box-yard-2', 41.9, 60.9); crate('box-kitchen', HX + 32.05, HZ + 8.6, 0, .28, 3); crate('box-terrace', 114.6, 52);
 const stool = (id: string, x: number, z: number, rotY = 0) => movables.push({ id, name: 'Stool', how: 'carry', mass: 4, at: [x, 0, z], ...(rotY ? { rotY } : {}), parts: [{ at: [0, .43, 0], size: [.46, .06, .36], color: wood }, ...[[-.19, -.14], [.19, -.14], [-.19, .14], [.19, .14]].map(([a, b]) => ({ at: [a, .2, b] as [number, number, number], size: [.05, .4, .05] as [number, number, number], color: dark }))] });
@@ -389,7 +396,7 @@ stool('stool-tablinum', HX + 25.4, HZ + 21.77, Math.PI); stool('stool-steward', 
 const model = (id: string, name: string, how: Movable['how'], look: string, x: number, z: number, rotY: number, mass: number, color: string, ...parts: [number, number, number, number, number, number][]) => movables.push({ id, name, how, mass, at: [HX + x, 0, HZ + z], ...(rotY ? { rotY } : {}), model: look, parts: parts.map(([a, b, c, w, hh, d]) => ({ at: [a, b, c], size: [w, hh, d], color })) });
 const couch = (id: string, x: number, z: number, rotY: number) => model(id, 'Couch', 'drag', 'couch', x, z, rotY, 45, '#8e2f2a', [0, .4, 0, 2.06, .22, .92], [.93, .6, 0, .2, .17, .9], ...[[-.95, -.38], [.95, -.38], [-.95, .38], [.95, .38]].map(([a, b]) => [a, .145, b, .1, .29, .1] as [number, number, number, number, number, number]));
 const chair = (id: string, look: 'wicker' | 'folding', x: number, z: number, rotY: number) => look === 'wicker' ? model(id, 'Wicker chair', 'drag', look, x, z, rotY, 9, '#a5804f', [0, .225, 0, .6, .45, .56], [0, .67, -.27, .66, .45, .14]) : model(id, 'Folding chair', 'carry', look, x, z, rotY, 5, dark, [0, .45, 0, .58, .08, .5], [-.25, .2, 0, .06, .4, .46], [.25, .2, 0, .06, .4, .46]);
-couch('couch-1', 38.6, 33.3, 0); couch('couch-2', 38.6, 36.9, Math.PI); couch('couch-3', 36, 35.1, Math.PI / 2);
+couch('couch-1', 38.6, 33.3, 0); couch('couch-2', 38.6, 36.9, Math.PI); couch('couch-3', 36, 35.1, Math.PI / 2); movables.at(-1)!.model = 'couch+couchthrow'; // the place of honour
 for (const [k, x, z] of [[1, 39.06, 34.06], [2, 38.14, 36.14], [3, 36.76, 34.64]]) model(`mensa-${k}`, 'Small table', 'carry', 'mensa', x, z, k * Math.PI / 2, 6, wood, [0, .627, 0, .48, .036, .48], [0, .305, 0, .34, .61, .34]);
 model('table-dining', 'Table', 'drag', 'sidetable', 36, 37.25, 0, 14, wood, [0, .53, 0, .8, .06, .8], [0, .25, 0, .3, .5, .3]);
 chair('chair-lady', 'wicker', 6.8, 30.3, FACE.w); chair('chair-owner', 'folding', 18.17, 30, FACE.w); chair('chair-library', 'folding', 11, 41.3, Math.PI); chair('chair-window', 'wicker', 14.5, 41.2, -2.2);
@@ -419,6 +426,8 @@ thing('lamp-atrium', 'Oil lamp', 'lamp', [HX + 18.1, .86, HZ + 22.2], .5, bronze
 { const eat: Record<string, [string, number]> = { basket: ['Eat a fig', 8], loaf: ['Tear off some bread', 5], grapes: ['Eat a grape', 14], olives: ['Eat an olive', 10], bread: ['Eat some cheese', 5], eggs: ['Eat an egg', 4], pears: ['Eat a pear', 4], fish: ['Eat some fish', 5], roast: ['Eat some roast pork', 9], sweets: ['Eat a honey cake', 7] }, laid: Record<string, [number, number]> = { eggs: [6, 16.6], fish: [14.5, 15.9], roast: [15.9, 18.3], sweets: [16.6, 20.8] };
   for (const m of movables) { if (m.id === 'lamp-dining') m.perched = true; if (laid[m.id]) m.laid = laid[m.id]; if (eat[m.id]) m.food = { label: eat[m.id][0], bites: eat[m.id][1] }; if (m.model === 'cup') m.cup = { r: .041, y: .062 }; if (m.model === 'lamp') m.lamp = { wick: [0, .052, .082], ...(m.id === 'lamp-dining' ? { with: 'dining' } : {}) }; } }
 
+movables.push(...treasure.movables);
+
 const places: Place[] = [
   { name: 'Road', at: [3, 0, 57.4], yaw: -.03 }, { name: 'Farmyard', at: [38, 0, 56], yaw: 0 }, { name: 'Workers\' rooms', at: [41.5, 0, 40.2], yaw: -.05 }, { name: 'Stable', at: [37.4, 0, 72.2], yaw: 1.05 }, { name: 'Atrium', at: [HX + 6.4, 0, HZ + 22.55], yaw: 0 }, { name: 'Inner garden', at: [HX + 30.3, 0, HZ + 22.55], yaw: 0 },
   { name: 'Dining room', at: [HX + 32, 0, HZ + 35.1], yaw: 0 }, { name: 'Kitchen', at: [HX + 28.5, 0, HZ + 9.5], yaw: -Math.PI / 2 }, { name: 'Press room', at: [HX + 13.6, 0, HZ + 4.4], yaw: Math.PI },
@@ -426,7 +435,7 @@ const places: Place[] = [
   { name: 'Kitchen garden', at: [102, 0, 88.7], yaw: Math.PI }, { name: 'Granary', at: [39.6, 0, 27], yaw: -1.8 }, { name: 'Olive grove', at: [146, 0, 16], yaw: .1 }, { name: 'Orchard', at: [120, 0, 97], yaw: .4 }, { name: 'Pasture and pond', at: [27, 0, 102], yaw: 2.9 },
 ];
 
-// The twenty people of the estate and their five visitors, their days and their words
+// The twenty-six people of the estate and their five visitors, their days and their words
 const { people, spots, scenes } = household(height, POND);
 
 /** The rows of the vineyard, and what grows in each row of the orchard from the kitchen garden outwards. */
