@@ -1,3 +1,4 @@
+# The page asks for its files with a mark of what is in them (src/marks.ts), so an old copy is never used after an update, however long it is kept.
 # How long a browser may keep each file. Cloudflare and Netlify read this file as it is; on another host, set the same rules by hand.
 /*
   X-Content-Type-Options: nosniff

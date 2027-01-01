@@ -19,6 +19,8 @@ import { Touch } from './touch.ts';
 import { Voices } from './voice.ts';
 import { home } from './home.ts';
 import { steady } from './steady.ts';
+import { marked } from './marks.ts';
+import marks from 'virtual:marks';
 
 const NEW = 'The grape harvest, 39 BC';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -36,7 +38,7 @@ const bar = $<HTMLProgressElement>('loaded'), rest = $('left'), box = (() => { t
     if (percent.isConnected) { bar.value = loading.shown; bar.setAttribute('aria-valuetext', `${t.percent}, ${t.name} ${t.count}`); put(percent, t.percent); put(what, t.name); put(count, t.count); put(rest, t.left); } else put(rest, all || phone ? '' : `You can walk in now. Still on its way: ${t.name.toLowerCase()} ${t.count}. ${t.left}${/\.$/.test(t.left) ? '' : '.'}`);
     if (all) { put(rest, ''); clearInterval(coming); watch?.disconnect(); } }; look(); coming = window.setInterval(look, 100); }
 try { sessionStorage.removeItem('villa-again'); } catch { /* (the page's own count of tries, see index.html) */ }
-window.fetch = steady(window.fetch.bind(window), u => new URL(u, location.href).origin === location.origin);
+window.fetch = marked(steady(window.fetch.bind(window), u => new URL(u, location.href).origin === location.origin), marks, location.origin + home);
 async function load() {
   if (!('gpu' in navigator) && !document.createElement('canvas').getContext('webgl2')) throw new Error('this browser cannot draw it. A recent Chrome, Edge, Safari or Firefox can');
   if (phone) { const small = new Set<string>(await fetch(home + '/phone/list.json').then(r => r.json()).catch(() => [])); DefaultLoadingManager.setURLModifier(u => small.has(u.slice(home.length)) ? `${home}/phone${u.slice(home.length)}` : u); } // pictures at half the size, a quarter of the memory
