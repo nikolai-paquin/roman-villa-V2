@@ -2,7 +2,8 @@ import type { Person } from './engine/people.ts';
 import type { Sim } from './engine/sim.ts';
 import type { Ears } from './ears.ts';
 import { home } from './home.ts';
-interface Note { /** Seconds. */ s: number; /** How open the mouth is, a digit for every twentieth of a second. */ m: string }
+import { mouthAt, openTrack, type Track } from './engine/speech.ts';
+interface Note { /** Seconds. */ s: number; /** Its sounds, one after the other (engine/speech.ts). */ l: string }
 interface Playing { who: Person; id: string; source: AudioBufferSourceNode | null; /** The clock's time at which the line's first moment was, or would have been, heard. */ began: number; pan: PannerNode; dull: BiquadFilterNode; gain: GainNode }
 
 /** Everyone's recorded lines: fetched when someone is near, and heard from where they stand. */
@@ -20,8 +21,9 @@ export class Voices {
   }
   private hush(who: Person) { const p = this.playing.get(who); if (!p) return; this.playing.delete(who); if (this.ctx) p.gain.gain.setTargetAtTime(0, this.ctx.currentTime, .04); p.source?.stop(this.ctx!.currentTime + .2); }
   private place(p: Playing, clear: boolean | null, now = false) { const c = this.ctx!, t = c.currentTime, [x, , z] = p.who.pos, low = p.who.spot?.pose === 'stand' || !p.who.resting ? 1.55 : 1.05, set = (a: AudioParam, v: number, s: number) => now ? a.setValueAtTime(v, t) : a.setTargetAtTime(v, t, s); set(p.pan.positionX, x, .05); set(p.pan.positionY, p.who.groundY + low, .05); set(p.pan.positionZ, z, .05); if (clear !== null) { set(p.dull.frequency, clear ? 16000 : 850, .15); set(p.gain.gain, clear ? 1 : .4, .15); } }
-  /** How open someone's mouth should be, from 0 to 1. */
-  readonly loud = (who: Person): number => { const s = who.speech; if (!s) return 0; const m = this.notes[s.line.id]?.m; if (!m) return Math.max(0, Math.sin(s.t * 17) * .5 + Math.sin(s.t * 7.3) * .5); const q = this.playing.get(who), at = (q?.source && q.id === s.line.id && this.ctx!.state === 'running' ? this.ctx!.currentTime - q.began : s.t) * 20, i = Math.floor(at), a = +(m[i] ?? 0), b = +(m[i + 1] ?? 0); return (a + (b - a) * (at - i)) / 9; };
+  private readonly tracks = new Map<string, Track>(); private track(id: string) { let t = this.tracks.get(id); const l = this.notes[id]?.l; if (!t && l) { if (this.tracks.size > 40) this.tracks.delete(this.tracks.keys().next().value!); this.tracks.set(id, t = openTrack(id, l)); } return t; }
+  /** What someone's mouth does at this moment, in the order of MOUTHS, and how much weight lies on the word. Nobody speaking: null. */
+  readonly mouth = (who: Person, out: Float32Array): number | null => { const s = who.speech; if (!s) return null; const T = this.track(s.line.id); if (!T) return null; const q = this.playing.get(who), t = q?.source && q.id === s.line.id && this.ctx!.state === 'running' ? this.ctx!.currentTime - q.began : s.t; if (t > T.long + .3) return null; mouthAt(T, t, out); return T.stress(t); };
   /** Keeps voices in place. `clear` tells whether nothing solid stands between. */
   update(sim: Sim, clear: (who: Person) => boolean) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const [x, , z] = sim.eye; for (const p of [...this.playing.values()]) { if (p.who.speech?.line.id !== p.id && p.source) { this.hush(p.who); continue; } this.place(p, clear(p.who)); }

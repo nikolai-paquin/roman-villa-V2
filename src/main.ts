@@ -44,7 +44,7 @@ async function load() {
   if (phone) { const small = new Set<string>(await fetch(home + '/phone/list.json').then(r => r.json()).catch(() => [])); DefaultLoadingManager.setURLModifier(u => small.has(u.slice(home.length)) ? `${home}/phone${u.slice(home.length)}` : u); } // pictures at half the size, a quarter of the memory
   const [nav, day, light, voices, sounds] = await Promise.all([fetch(home + '/baked/nav.json').then(r => r.json()), fetch(home + '/baked/harvest.json').then(r => r.json()), fetch(home + '/baked/sky.bin').then(r => r.arrayBuffer()), Voices.load(ears), Sounds.load(ears, world.sounds), RAPIER.init()]);
   const sim = new Sim(RAPIER, world, world.complexes.map(buildComplex), nav, day);
-  const view = new View(sim, new Uint8Array(light), canvas, quality, query.has('webgl'), !query.has('blocks')); early = view; if (voices) sim.voice = voices.times; await view.start(); if (voices && view.people) view.people.loud = voices.loud; return { sim, view, voices, sounds };
+  const view = new View(sim, new Uint8Array(light), canvas, quality, query.has('webgl'), !query.has('blocks')); early = view; if (voices) sim.voice = voices.times; await view.start(); if (voices && view.people) view.people.mouth = voices.mouth; return { sim, view, voices, sounds };
 }
 const { sim, view, voices, sounds } = await load().catch(e => { clearInterval(coming); rest.textContent = ''; bar.hidden = true; walk.hidden = true; status.textContent = `The estate could not load: ${(e as Error).message}.${/cannot draw/.test((e as Error).message) ? '' : ' Reload the page to try again.'}`; throw e; });
 /** The estate as it is before anyone has touched it. */
@@ -98,7 +98,7 @@ const visit = (p: typeof world.places[number]) => { if (!walk.disabled && goTo([
 $('places').append(...world.places.map(p => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.name; b.onclick = () => visit(p); return b; }));
 const choices: Record<string, number> = read(CHOICES) ?? {}; let captions = true;
 const tune = (id: string, value: number, show: (v: number) => string, set: (v: number) => void) => { const i = $<HTMLInputElement>(id), o = i.parentElement!.querySelector('output')!; const f = () => { o.textContent = show(+i.value); i.style.setProperty('--at', `${(+i.value - +i.min) / (+i.max - +i.min) * 100}%`); set(+i.value); }; i.value = String(Number.isFinite(choices[id]) ? choices[id] : value); i.oninput = () => { f(); choices[id] = +i.value; write(CHOICES, choices); }; f(); };
-tune('walkspeed', sim.settings.walk, v => `${v.toFixed(1)} m/s`, v => { sim.settings.walk = v; sim.settings.run = v * 2.2; });
+tune('pace', sim.settings.walk, v => `${v.toFixed(1)} m/s`, v => { sim.settings.walk = v; sim.settings.run = Math.max(4.2, v * 1.6); }); // (kept as `walkspeed` while it went to 3.2 at most: those old choices are let go)
 tune('eye', sim.settings.eye, v => `${v.toFixed(2)} m`, v => (sim.settings.eye = v));
 let wide = view.camera.fov; const lens = () => { const c = view.camera, a = innerWidth / innerHeight; c.fov = a >= 1 ? wide : Math.min(98, 2 * Math.atan(Math.tan(wide * .72 * Math.PI / 360) / Math.max(.5, a)) * 180 / Math.PI); c.updateProjectionMatrix(); }; // held upright, a phone sees as much to the sides as it can
 tune('fov', wide, v => `${v}°`, v => { wide = v; lens(); });

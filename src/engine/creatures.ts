@@ -26,7 +26,7 @@ declare module './schema.ts' { interface World { /** Flock, dog, geese, ducks, p
 export interface Sound { what: 'bleat' | 'bark' | 'honk' | 'hiss' | 'quack' | 'coo' | 'song' | 'clatter' | 'cry' | 'hum' | 'rush'; at: Vec3; loud: number; id: string; steady?: boolean }
 
 /** What animals can know of the world: the clock, the visitor, the people and what is being thrown to them. `Sim` has it all. */
-export interface Around { hours: number; days: number; pos: Vec3; people: readonly { def: { id: string; guest?: boolean }; pos: Vec3; gone?: boolean }[]; grain: { t: number; at: P2 }; cart: { boxes(yoked: boolean): { x: number; z: number; yaw: number; hw: number; hd: number }[] } | null; yoked: boolean }
+export interface Around { hours: number; days: number; pos: Vec3; /** How many times faster than a real walk the visitor goes: their walk frightens nobody, their run does. */ brisk?: number; people: readonly { def: { id: string; guest?: boolean }; pos: Vec3; gone?: boolean }[]; grain: { t: number; at: P2 }; cart: { boxes(yoked: boolean): { x: number; z: number; yaw: number; hw: number; hd: number }[] } | null; yoked: boolean }
 /** A company of animals that lives in one place, wakes when the visitor could see it and otherwise costs nothing. */
 export interface Group {
   readonly all: AnimalAt[]; /** Metres from the visitor to where they live. */ away(x: number, z: number): number; /** They wake when the visitor is nearer than this. */ readonly wake: number;
@@ -50,7 +50,7 @@ export class Creatures {
   /** One step of the world. */
   tick(o: Around, dt: number) {
     this.hours = o.hours; this.wake(o); if (!this.awake.size) return; const [vx, , vz] = o.pos, list = this.walkers; list.length = 0;
-    const add = (id: string, p: Vec3, visitor: boolean) => { let w = this.was.get(id); if (!w) this.was.set(id, w = { x: p[0], y: p[1], z: p[2], v: 0, visitor, still: 9 }); const d = Math.hypot(p[0] - w.x, p[2] - w.z), v = d > 1.5 ? 0 : d / dt; w.v += (v - w.v) * Math.min(1, dt * 6); w.still = w.v > .25 ? 0 : w.still + dt; w.x = p[0]; w.y = p[1]; w.z = p[2]; list.push(w); };
+    const add = (id: string, p: Vec3, visitor: boolean) => { let w = this.was.get(id); if (!w) this.was.set(id, w = { x: p[0], y: p[1], z: p[2], v: 0, visitor, still: 9 }); const d = Math.hypot(p[0] - w.x, p[2] - w.z), v = d > 1.5 ? 0 : d / dt / (visitor ? o.brisk ?? 1 : 1); w.v += (v - w.v) * Math.min(1, dt * 6); w.still = w.v > .25 ? 0 : w.still + dt; w.x = p[0]; w.y = p[1]; w.z = p[2]; list.push(w); };
     add('', o.pos, true); for (const p of o.people) if (!p.gone) add(p.def.id, p.pos, false);
     // those farther off take bigger steps
     for (const g of this.awake) { const far = this.everywhere ? 0 : g.away(vx, vz), every = far > 45 ? 4 : far > 22 ? 2 : 1, owed = this.rests.get(g)! + dt; if (owed < dt * every - 1e-9) { this.rests.set(g, owed); continue; } this.rests.set(g, 0); g.tick(Math.min(owed, .1), o, list); }

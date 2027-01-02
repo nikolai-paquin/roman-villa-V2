@@ -27,9 +27,10 @@ export class Flock {
   /** Room among the others, or at least more than now. */
   private room(h: Hen, x: number, z: number) { for (const o of this.birds) { if (o === h || o.gone) continue; const d = hypot(o.x - x, o.z - z); if (d < HEN.apart && d <= hypot(o.x - h.x, o.z - h.z)) return false; } return true; }
 
-  tick(dt: number, near: Iterable<readonly number[]>, grain: { t: number; at: [number, number] }, night: boolean) {
-    dt = clamp(dt, 0, .1); if (!dt) return; const birds = this.birds, was = this.before, now: number[] = []; this.people.length = 0;
-    for (const p of near) { if (!this.inside(p[0], p[2], 6) || abs(p[1] - this.height(p[0], p[2])) > 2.2) continue; let d = 1.2; for (let i = 0; i < was.length; i += 2) d = min(d, hypot(was[i] - p[0], was[i + 1] - p[2])); now.push(p[0], p[2]); this.people.push({ x: p[0], z: p[2], v: d < 1 ? d / dt : 0 }); } this.before = now;
+  /** `near`: where people are, the visitor first; `brisk`: how many times faster than a real walk the visitor goes, so that their walk does not count as a run. */
+  tick(dt: number, near: Iterable<readonly number[]>, grain: { t: number; at: [number, number] }, night: boolean, brisk = 1) {
+    dt = clamp(dt, 0, .1); if (!dt) return; const birds = this.birds, was = this.before, now: number[] = []; this.people.length = 0; let pace = brisk;
+    for (const p of near) { const k = pace; pace = 1; if (!this.inside(p[0], p[2], 6) || abs(p[1] - this.height(p[0], p[2])) > 2.2) continue; let d = 1.2; for (let i = 0; i < was.length; i += 2) d = min(d, hypot(was[i] - p[0], was[i + 1] - p[2])); now.push(p[0], p[2]); this.people.push({ x: p[0], z: p[2], v: d < 1 ? d / dt / k : 0 }); } this.before = now;
     if (!this.started) { this.started = true; if (night) for (const h of birds) h.gone = true; }
     // in the morning they come out of the door one after another
     this.out -= dt; if (!night && this.out <= 0) { const [x, z] = this.home, h = birds.find(b => b.gone); if (h && birds.every(b => b.gone || hypot(b.x - x, b.z - z) > .45)) { h.gone = false; h.x = x; h.z = z; h.y = this.height(x, z); h.speed = 0; h.left = 0; h.mind = 'idle'; this.out = 1 + this.r() * 2.5; this.stroll(h, 1.5); } }

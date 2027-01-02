@@ -9,11 +9,6 @@
   "leftEye": "eye_l",
   "rightEye": "eye_r"
  },
- "morphs": {
-  "blink": "blink",
-  "brow": "brow",
-  "mouth": "mouth"
- },
  "eyeAxis": [
   0,
   0,

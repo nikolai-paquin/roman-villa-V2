@@ -27,7 +27,7 @@ export class Herd {
   update(dt: number, eye: THREE.Vector3) {
     const sim = this.sim, c = sim.cart, h = sim.hours, night = h < 5.6 || h > 18.4; this.t += dt; const list: AnimalAt[] = [];
     sim.herd().forEach(({ at, yaw, led }, i) => { const a = this.beasts[i], f = groundAt(sim.world, at[0] + Math.cos(yaw) * .6, at[1] + Math.sin(yaw) * .6), b = groundAt(sim.world, at[0] - Math.cos(yaw) * .6, at[1] - Math.sin(yaw) * .6); a.x = at[0]; a.z = at[1]; a.y = (f + b) / 2; a.pitch = Math.atan2(f - b, 1.2); a.yaw = yaw; a.t += dt; a.walked = led ? c!.walked : 0; a.speed = led ? c!.v : 0; const turn = Math.sin(a.t / 23 + i * 2.1); a.act = led ? 'stand' : h < 4.6 || h > 20.6 ? 'rest' : turn > -.35 ? 'eat' : 'stand'; if (Math.hypot(a.x - eye.x, a.z - eye.z) < 160) list.push(a); });
-    if (this.flock) { const [x, , w, d] = this.flock.hens.length ? sim.world.hens!.rect : [0, 0, 0, 0]; if (Math.hypot(x + w / 2 - eye.x, sim.world.hens!.rect[1] + d / 2 - eye.z) < 75) { this.flock.tick(dt, [sim.pos, ...sim.people.map(p => p.pos)], sim.grain, night); list.push(...this.flock.hens); } }
+    if (this.flock) { const [x, , w, d] = this.flock.hens.length ? sim.world.hens!.rect : [0, 0, 0, 0]; if (Math.hypot(x + w / 2 - eye.x, sim.world.hens!.rect[1] + d / 2 - eye.z) < 75) { this.flock.tick(dt, [sim.pos, ...sim.people.map(p => p.pos)], sim.grain, night, sim.brisk); list.push(...this.flock.hens); } }
     sim.creatures?.list(list); this.specks?.update(h, eye); this.animals.place(list, dt, eye); this.collar(c); this.chain?.update(dt, eye, this.animals); this.grain();
   }
   /** The yoke lies across both necks with its pegs pointing down on either side of each; at night it hangs in the tool store. */

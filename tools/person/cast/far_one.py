@@ -21,8 +21,8 @@ if mode == "prep":
     for nm, l in by.items():
         P = np.concatenate([a[0] for a in l]); o_ = np.cumsum([0]+[len(a[0]) for a in l]); IX = np.concatenate([a[1]+o for a, o in zip(l, o_)]); W = np.zeros((len(P), nj)); jo, we = np.concatenate([a[2] for a in l]), np.concatenate([a[3] for a in l]); [np.add.at(W, (np.arange(len(P)), jo[:, k]), we[:, k]) for k in range(4)]
         u_, first, inv = np.unique(np.round(P, 4), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); T = inv[IX]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; out.update({nm+"_v": P[first], nm+"_t": T, nm+"_w": W[first], nm+"_n": BUD[nm]})
-    np.savez(os.path.join(B, "far_a.npz"), **out); sys.exit()
-A, Z = np.load(os.path.join(B, "far_a.npz")), np.load(os.path.join(B, "far_b.npz")); V, F, uv, MS = Z["v"], Z["f"], Z["uv"], Z["m"]; W = np.zeros((len(V), nj))
+    np.savez(os.path.join(B, "far_a%s.npz" % os.environ.get("FAR", "")), **out); sys.exit()
+A, Z = np.load(os.path.join(B, "far_a%s.npz" % os.environ.get("FAR", ""))), np.load(os.path.join(B, "far_b%s.npz" % os.environ.get("FAR", ""))); V, F, uv, MS = Z["v"], Z["f"], Z["uv"], Z["m"]; W = np.zeros((len(V), nj))
 for nm in by:
     m = Z["vm"] == nm; dd, ii = cKDTree(A[nm+"_v"]).query(V[m], k=3); w = 1/(dd+.001); w /= w.sum(1, keepdims=True); W[m] = np.einsum('nk,nkj->nj', w, A[nm+"_w"][ii])
 c4 = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= c4, W, 0); W /= W.sum(1, keepdims=True)

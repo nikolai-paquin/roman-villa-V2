@@ -8,6 +8,7 @@ obs = dict(tunic=T, skin_head=build("head_cut" if os.environ.get("WHO", "steward
 # nothing that moves may leave a mark: the tunic is baked without arms and legs, hands and forearms without the skirt beside them
 low = T.copy(); low.data = T.data.copy(); sc.collection.objects.link(low); import bmesh; bm = bmesh.new(); bm.from_mesh(low.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if .62 < f.calc_center_median().z < 1.04], context='FACES'); bm.to_mesh(low.data); bm.free(); low.hide_render = True
 for n, (w, h) in size.items():
+    if n not in os.environ.get("ONLY", n).split(): continue
     obs["skin_limbs"].hide_render = n == "tunic"; T.hide_render = n == "skin_limbs"; low.hide_render = n != "skin_limbs"
     o = obs[n]; im = bpy.data.images.new(n, w, h); im.colorspace_settings.name = "Non-Color"; m = bpy.data.materials.new("b_"+n); m.use_nodes = True; t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = im; m.node_tree.nodes.active = t; o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set("material_index", np.zeros(len(o.data.polygons), np.int32)); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.object.bake(type='AO', margin=12, use_clear=True); im.filepath_raw = os.path.join(TEX, n+"_ao.png"); im.file_format = 'PNG'; im.save(); a = np.empty(w*h*4, np.float32); im.pixels.foreach_get(a); a = a.reshape(-1, 4)[:, 0]; print("AO", n, "mean %.2f" % a[a > 0].mean())

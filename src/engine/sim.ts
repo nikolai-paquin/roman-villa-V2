@@ -25,6 +25,8 @@ export const idle = (): Input => ({ forward: 0, strafe: 0, run: false, yaw: 0, p
 export interface Leaf { body: RapierNS.RigidBody; hinge: [number, number]; dir: number; width: number; swing: number; make?: Door['leaves'][0]['make']; /** How far it folds back before touching something. */ wide: number }
 export interface DoorState { def: Door; leaves: Leaf[]; t: number; target: number; way: 1 | -1; /** How it is left when nobody is using it, and how long it has been clear. */ rest: 0 | 1; clear: number }
 export interface Item { def: Movable; body: RapierNS.RigidBody; half: Vec3; colliders: number[]; /** Who is sitting on it. */ by: Person | null; /** A lamp that burns. */ lit: boolean; /** How full a cup is, and how full it is being poured. */ wine: number; full: number; /** How often something has been bitten. */ bites: number; /** Whether the lamps of the room it belongs to are burning. */ room?: boolean }
+/** A real walk, in metres a second. */
+const STROLL = 1.9;
 /** Stands for the visitor wherever a place or a chair must know who has it. */
 export const VISITOR = { def: { id: '', name: 'You' }, remark: () => false } as unknown as Person;
 export type Stand = NonNullable<World['stands']>[number];
@@ -42,7 +44,8 @@ export class Sim {
   readonly doors: DoorState[] = []; readonly items: Item[] = []; readonly people: Person[] = [];
   held: { item: Item; mode: 'carry' | 'drag' | 'place'; rel: [number, number]; relYaw: number; frame: number; lag: number; time: number; put: Vec3; spin: number } | null = null;
   target: Target = null; hours: number; clock = 12; ticks = 0; days = 0; quiet = 0;
-  readonly spots = new Map<string, Spot>(); readonly booked = new Map<string, Person>(); readonly scenes = new Map<string, Talk>(); /** Seconds each recorded line lasts. */ voice: Record<string, number> | null = null; /** Tells the screen and the loudspeaker that someone has spoken. */ onSpeech: ((who: Person, line: { id: string; text: string }) => void) | null = null; settings = { walk: 1.9, run: 4.2, eye: 1.62 };
+  readonly spots = new Map<string, Spot>(); readonly booked = new Map<string, Person>(); readonly scenes = new Map<string, Talk>(); /** Seconds each recorded line lasts. */ voice: Record<string, number> | null = null; /** Tells the screen and the loudspeaker that someone has spoken. */ onSpeech: ((who: Person, line: { id: string; text: string }) => void) | null = null; /** Metres a second, and the height of the eyes. */ settings = { walk: 5, run: 8, eye: 1.62 };
+  /** How many times faster than people really walk the visitor goes: what was made for a real walk (loads, footsteps, the fright of animals) is measured by it. */ get brisk() { return Math.max(1, this.settings.walk / STROLL); }
   /** Counters the tests read. */
   stats = { lostGround: 0, itemsReset: 0, offMap: 0 };
   readonly physics: RapierNS.World; readonly world: World; readonly built: Built[]; readonly nav: NavMesh;
@@ -254,7 +257,7 @@ export class Sim {
   }
   private movePlayer(input: Input) {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), len = Math.hypot(input.forward, input.strafe) || 1, k = Math.min(1, Math.hypot(input.forward, input.strafe)) / len;
-    let speed = input.run ? this.settings.run : this.settings.walk; if (this.held) speed = this.held.mode === 'drag' ? Math.min(speed, 1.1) : Math.min(speed, 2.4); if (this.burden) speed = Math.min(speed, this.burden.small ? 2.4 : this.burden.kg > 0 ? 1.45 : 1.9);
+    let speed = input.run ? this.settings.run : this.settings.walk; if (this.held) speed = this.held.mode === 'drag' ? Math.min(speed, 1.1) : Math.min(speed, 2.4 * this.brisk); if (this.burden) speed = Math.min(speed, (this.burden.small ? 2.4 : this.burden.kg > 0 ? 1.45 : STROLL) * this.brisk);
     let tx = (c * input.forward - s * input.strafe) * k * speed, tz = (s * input.forward + c * input.strafe) * k * speed;
     if (this.held?.mode === 'drag') { // a stuck couch holds you back
       const h = this.held, p = h.item.body.translation(), g = this.dragGoal(h), ex = g[0] - p.x, ez = g[1] - p.z, lag = Math.hypot(ex, ez); h.lag = lag;
@@ -269,7 +272,7 @@ export class Sim {
     else {
       const depth = (ax: number, az: number) => near.reduce((m, o) => Math.max(m, this.clear(o, ax, az)?.[2] ?? 0), 0);
       const d1 = depth(r.position[0], r.position[2]);
-      if (d1 < .02 || d1 <= depth(this.pos[0], this.pos[2]) + 1e-4) { this.vel[0] = (r.position[0] - this.pos[0]) / DT * .5 + this.vel[0] * .5; this.vel[1] = (r.position[2] - this.pos[2]) / DT * .5 + this.vel[1] * .5; const v = Math.hypot(...this.vel); if (v > 6) { this.vel[0] *= 6 / v; this.vel[1] *= 6 / v; }
+      if (d1 < .02 || d1 <= depth(this.pos[0], this.pos[2]) + 1e-4) { this.vel[0] = (r.position[0] - this.pos[0]) / DT * .5 + this.vel[0] * .5; this.vel[1] = (r.position[2] - this.pos[2]) / DT * .5 + this.vel[1] * .5; const v = Math.hypot(...this.vel), most = Math.max(6, this.settings.run); if (v > most) { this.vel[0] *= most / v; this.vel[1] *= most / v; }
         this.pos[0] = r.position[0]; this.pos[1] = r.position[1]; this.pos[2] = r.position[2]; this.node = r.nodeRef; } else this.vel = [0, 0];
     }
     const hit = this.physics.castRay(new this.R.Ray({ x: this.pos[0], y: this.pos[1] + .7, z: this.pos[2] }, { x: 0, y: -1, z: 0 }), 1.6, true, undefined, group(0xffff, STATIC));
@@ -486,7 +489,7 @@ export class Sim {
     const half = h.item.half[1], [ex, ey, ez] = this.eye, [dx, dy, dz] = this.look; let goal: Vec3;
     if (h.mode === 'place') goal = [h.put[0], h.put[1] + Math.min(.3, Math.hypot(h.put[0] - p.x, h.put[2] - p.z) * .9), h.put[2]];
     else { const flat = Math.hypot(dx, dz) || 1, reach = .62 + Math.max(h.item.half[0], h.item.half[2]); const ry = clamp(dy, -.55, .5); const g = this.gulp?.item === h.item ? Math.sin(Math.PI * clamp(this.gulp.t / 1.15, 0, 1)) ** .8 : 0, side = h.item.def.lamp ? .2 : h.item.def.cup || h.item.def.food ? .12 * (1 - g) : 0; /* small things in the right hand */ goal = [ex + dx / flat * (reach - (reach - .3) * g) - dz / flat * side, Math.max(ey - .42 + ry * .9 - half + (.3 - ry * .5) * g, this.groundY + .12), ez + dz / flat * (reach - (reach - .3) * g) + dx / flat * side]; }
-    const e = [goal[0] - p.x, goal[1] - p.y, goal[2] - p.z], l = Math.hypot(...e), v = Math.min(l * 14, 7) / (l || 1); b.setLinvel({ x: e[0] * v, y: e[1] * v, z: e[2] * v }, true);
+    const e = [goal[0] - p.x, goal[1] - p.y, goal[2] - p.z], l = Math.hypot(...e), v = Math.min(l * 14, 7) / (l || 1), along = h.mode === 'carry' ? 1 - 1 / this.brisk : 0; b.setLinvel({ x: e[0] * v + this.vel[0] * along, y: e[1] * v, z: e[2] * v + this.vel[1] * along }, true); // in a fast walk it trails the hand no more than in a real one
     const q = b.rotation(), want = yRot(-(this.yaw + Math.PI / 2 + h.spin) + (h.item.def.lamp ? Math.PI : 0)); /* a lamp by its handle, flame away */ const d = qmul(want, { x: -q.x, y: -q.y, z: -q.z, w: q.w }), sg = d.w < 0 ? -1 : 1; b.setAngvel({ x: d.x * sg * 18, y: d.y * sg * 18, z: d.z * sg * 18 }, true);
     if (h.mode === 'place' ? l < .03 || h.time > .7 : l > 1.5 && h.time > .8) { b.setLinvel({ x: 0, y: 0, z: 0 }, true); this.release(); }
   }

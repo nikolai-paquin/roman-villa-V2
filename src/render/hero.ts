@@ -3,7 +3,7 @@ import { ease } from './ease.ts';
 import { uniform } from './shared.ts';
 import { Alive } from './alive.ts';
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, billboarding, cameraViewMatrix, screenUV, cameraWorldMatrix, float, mx_noise_float, time, lights, luminance, mix, normalMap, normalView, normalWorld, normalWorldGeometry, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness as roughnessNow, smoothstep, texture as picture, texture3D, transformNormalToView, uniform as each, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, attribute, billboarding, cameraPosition, cameraViewMatrix, screenUV, cameraWorldMatrix, float, mx_noise_float, time, lights, luminance, mix, normalMap, normalView, normalWorld, normalWorldGeometry, pmremTexture, positionLocal, positionViewDirection, positionWorld, pow4, roughness as roughnessNow, smoothstep, texture as picture, texture3D, transformNormalToView, uniform as each, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { pictures } from './ktx.ts';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -198,6 +198,10 @@ export class Hero {
   open<T extends THREE.MeshStandardNodeMaterial>(m: T, shine = 1, lift = 2.6): T { this.movable(m, shine); (m as N).lightMapNode = this.ambient().mul((this.dark as N).mul(lift).add(1)).add(this.hanging()); return m; }
   /** The picture of a room's surroundings is taken from its middle. `local` is how far a shiny thing takes its tint from the light where it stands instead: grey iron in a lamplit doorway would otherwise shine blue with a sky it hardly sees. */
   movable<T extends THREE.MeshStandardNodeMaterial>(m: T, shine: number | N = 1, even = 0, reach = .12, local = 0): T { m.lightsNode = this.near; const here = m.lightMapNode = this.ambient(even, reach).add(this.hanging()); (m as N).setupEnvironment = () => { const all: N = this.reflectionAround().mul(shine); if (!local) return new RoomReflection(all); const r: N = vec3(all).toVar(), tint: N = vec3(here as N).div((luminance as N)(here).max(.002)).clamp(0, 2.2); return new RoomReflection(mix(r, tint.mul((luminance as N)(r)), local)); }; return m; }
+  /** The least light a person is seen by, measured against how far the eye has opened (view.ts). An eye that knows a face makes it out even against a bright window, where a camera would show a black shape. */
+  readonly enough = uniform(0);
+  /** A person's own light with that much added where it is missing, a little more of it on what is turned to the one who looks. */
+  kindly(light: N): N { const l = vec3(light).toVar(), y = (luminance as N)(l).max(.0005).toVar(), at = (cameraPosition as N).sub(positionWorld).normalize().add(vec3(0, .45, 0)).normalize(), w = (this.enough as N).mul((normalWorld as N).dot(at).mul(.5).add(.5).mul(.85).add(.15)).toVar(), own = l.div(y); return mix(own, own.mul(.5).add(vec3(.53, .49, .455)), w.div(w.add(y))).mul(y.mul(y).add(w.mul(w)).sqrt()); }
   has(name: string) { return this.tex.has(name + '_c') && this.tex.has(name + '_n'); }
   picture(name: string) { return this.tex.get(name)!; }
   private silvery: THREE.MeshStandardNodeMaterial | null = null; /** Polished silver, a little worn: the good cups. */
