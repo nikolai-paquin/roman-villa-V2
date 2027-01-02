@@ -1,4 +1,5 @@
 import { Later } from './later.ts';
+import { USUAL } from '../engine/usual.ts';
 import { ease } from './ease.ts';
 import { Thin } from './thin.ts';
 import * as THREE from 'three/webgpu';
@@ -66,7 +67,7 @@ function limed(plain: THREE.MeshStandardNodeMaterial, hero: Hero) {
 }
 
 export class View {
-  readonly renderer: THREE.WebGPURenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(68, 1, .06, 40000);
+  readonly renderer: THREE.WebGPURenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(USUAL.view, 1, .06, 40000);
   private readonly sun = new SunLight(0xffffff, 3); private readonly hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); private readonly sky: Sky;
   /** The rooms on either side of each door leaf; null is the open air. */ private readonly sides = new Map<Leaf, (string | null)[]>(); private readonly thin = new Thin(LEAVES);
   private readonly doors: { leaf: Leaf; name: string; mesh: THREE.Mesh; height: number; plain: boolean; fill: number }[] = []; private readonly items: { item: Item; mesh: THREE.Object3D; /** The finished model it is still waiting for. */ want: string | null }[] = []; private objects!: Objects; house: House | null = null;

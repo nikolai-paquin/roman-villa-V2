@@ -1,3 +1,4 @@
+import { USUAL } from './usual.ts';
 import type RapierNS from '@dimforge/rapier3d-compat';
 import { DEFAULT_QUERY_FILTER, createFindNearestPolyResult, findNearestPoly, findPath, moveAlongSurface, raycast, type NavMesh } from 'navcat';
 import type { Door, Movable, Rect, Scene, Spot, Task, Vec3, World } from './schema.ts';
@@ -44,7 +45,7 @@ export class Sim {
   readonly doors: DoorState[] = []; readonly items: Item[] = []; readonly people: Person[] = [];
   held: { item: Item; mode: 'carry' | 'drag' | 'place'; rel: [number, number]; relYaw: number; frame: number; lag: number; time: number; put: Vec3; spin: number } | null = null;
   target: Target = null; hours: number; clock = 12; ticks = 0; days = 0; quiet = 0;
-  readonly spots = new Map<string, Spot>(); readonly booked = new Map<string, Person>(); readonly scenes = new Map<string, Talk>(); /** Seconds each recorded line lasts. */ voice: Record<string, number> | null = null; /** Tells the screen and the loudspeaker that someone has spoken. */ onSpeech: ((who: Person, line: { id: string; text: string }) => void) | null = null; /** Metres a second, and the height of the eyes. */ settings = { walk: 5, run: 8, eye: 1.62 };
+  readonly spots = new Map<string, Spot>(); readonly booked = new Map<string, Person>(); readonly scenes = new Map<string, Talk>(); /** Seconds each recorded line lasts. */ voice: Record<string, number> | null = null; /** Tells the screen and the loudspeaker that someone has spoken. */ onSpeech: ((who: Person, line: { id: string; text: string }) => void) | null = null; /** Metres a second, and the height of the eyes. */ settings = { walk: USUAL.walk, run: USUAL.run, eye: USUAL.eye };
   /** How many times faster than people really walk the visitor goes: what was made for a real walk (loads, footsteps, the fright of animals) is measured by it. */ get brisk() { return Math.max(1, this.settings.walk / STROLL); }
   /** Counters the tests read. */
   stats = { lostGround: 0, itemsReset: 0, offMap: 0 };

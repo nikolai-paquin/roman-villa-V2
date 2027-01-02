@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* The villa asks again for any file that does not arrive (src/steady.ts). Its own program and style sheet it cannot ask for itself: when one of
+/* The villa asks again for any file that does not arrive (src/steady.ts). Its own programs and style sheet it cannot ask for itself: when one of
    those is missing, the page is opened again, six times in about a minute, and then it says so. src/main.ts sets the count back once it runs. */
-addEventListener('error', function (e) {
-  var t = e.target, n = 6; if (!t || !(t.tagName === 'SCRIPT' || t.tagName === 'LINK' && t.rel === 'stylesheet')) return;
-  try { n = +sessionStorage.getItem('villa-again') || 0; sessionStorage.setItem('villa-again', n < 6 ? n + 1 : 0); } catch (x) {}
+function villaAgain(file) {
+  var n = 6; try { n = +sessionStorage.getItem('villa-again') || 0; sessionStorage.setItem('villa-again', n < 6 ? n + 1 : 0); } catch (x) {}
   // (asked for past the browser's own memory first: some hosts let it keep a "not found" for as long as the file itself)
-  if (n < 6) return void setTimeout(function () { var go = function () { location.reload(); }; fetch(t.src || t.href, { cache: 'reload' }).then(go, go); }, [1000, 2000, 4000, 8000, 15000, 30000][n]);
-  var say = document.getElementById('status'), walk = document.getElementById('walk'); if (walk) walk.hidden = true; if (say) say.textContent = 'The estate could not load. Reload the page to try again.';
-}, true);
+  if (n < 6) return void setTimeout(function () { var go = function () { location.reload(); }; fetch(file || location.href, { cache: 'reload' }).then(go, go); }, [1000, 2000, 4000, 8000, 15000, 30000][n]);
+  var say = document.getElementById('status'), walk = document.getElementById('walk'), left = document.getElementById('left'); if (walk) walk.hidden = true; if (left) left.hidden = true; if (say) say.textContent = 'The estate could not load. Reload the page to try again.';
+}
+addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK' && t.rel === 'stylesheet')) villaAgain(t.src || t.href); }, true);
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Roman villa</title>
@@ -23,8 +23,13 @@ addEventListener('error', function (e) {
 <meta property="og:description" content="Walk around a Roman country house in the grape harvest of 39 BC.">
 <meta property="og:type" content="website">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/Marcellus-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<!-- The menu comes first: its styles, its small program, its letters and the map. src/front.ts sends for the estate after that. -->
 <link rel="stylesheet" href="/src/style.css">
+<script type="module" src="/src/front.ts"></script>
+<link rel="preload" href="/fonts/Marcellus-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/AlegreyaSans-Medium.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/AlegreyaSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/AlegreyaSans-Regular.ttf" as="font" type="font/ttf" crossorigin>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="View of the villa"></canvas>
@@ -46,7 +51,7 @@ addEventListener('error', function (e) {
   <header><h1>Roman<i aria-hidden="true">·</i>Villa</h1><p id="status" role="status">The grape harvest, 39 BC</p></header>
   <div id="panels">
     <section id="p-map" hidden aria-label="Map">
-      <div id="map"><img src="/title/plan.webp" srcset="/title/plan-small.webp 1140w, /title/plan.webp 2280w" sizes="(max-width:900px) 100vw, 1100px" alt="The estate from above, with the roofs taken off" loading="lazy" width="2280" height="1344"><i id="you"></i><div id="pins"></div></div>
+      <div id="map"><img src="/title/plan.webp" srcset="/title/plan-small.webp 1140w, /title/plan.webp 2280w" sizes="(max-width:900px) 100vw, 1100px" alt="The estate from above, with the roofs taken off" fetchpriority="high" width="2280" height="1344"><i id="you"></i><div id="pins"></div></div>
       <p id="where">Choose a place, or click anywhere on the map to stand there.</p>
       <div id="places"></div>
     </section>
@@ -108,6 +113,5 @@ addEventListener('error', function (e) {
   </nav>
   <p id="made">The voices, and many of the pictures, objects, sounds and the music, were made with AI.</p>
 </main>
-<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

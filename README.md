@@ -41,6 +41,8 @@ While developing, `src/pauses.ts` also writes down every picture that came late 
 
 ## Loading
 
+The menu is a small program of its own (`src/front.ts`, about 50 kB) and comes first, with its letters and the map: every panel is complete within the first second. Only then does it send for the estate (`src/main.ts`, with three.js, the physics and the house). Nothing in `front.ts` may import any of that; `tests/front.test.ts` checks it. A place picked on the map while the estate loads is where the walk begins.
+
 The menu waits until the whole estate is in and every piece has been drawn once, so that nothing has to be made ready during the walk. After 30 seconds (12 on a phone) one may go in anyway and the rest follows. `warm()` in `src/render/view.ts` does the first drawing a few pieces per picture. Anything new that is added to the scene later should go through it too, or it will hold up the walk by half a second: a thing must be in the scene, with a shape, before the menu opens. What people hold hangs on a hidden rack for that (`rack()` in `src/render/people.ts`).
 
 The bar on the menu (`src/loading.ts`) shows how much is done, what is coming in with its number, and the time left. `parts()` in `src/render/view.ts` counts the kinds; give a new kind of thing a line there. The time comes from how long each twentieth of the work took on the last visit, kept in the browser, and from how fast this visit goes.

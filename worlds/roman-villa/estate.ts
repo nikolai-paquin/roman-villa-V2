@@ -2,17 +2,17 @@ import { beasts, cart, GRANARY, hens, inGranary, stores, tasks } from './harvest
 import { creatures } from './creatures.ts';
 import { evenings, stands, watchdog } from './evening.ts';
 import { notes } from './notes.ts';
+import { HX, HZ, places } from './places.ts';
 import { sounds } from './sounds.ts';
 import { household } from './household.ts';
 import { riches } from './riches.ts';
-import type { Complex, Door, Movable, Opening, Paint, PersonDef, Place, Prop, Rect, Room, Task, Tree, World } from '../../src/engine/schema.ts';
+import type { Complex, Door, Movable, Opening, Paint, PersonDef, Prop, Rect, Room, Task, Tree, World } from '../../src/engine/schema.ts';
 
 /*
  * The estate, in metres. +x runs from the road, through the house, to the vineyard. +z is to the right as you walk in.
  * House rooms are written from the house's own front left corner and moved into place by H().
  * Sizes follow the plan page: Villa of the Mysteries, Settefinestre and Boscoreale where noted there.
  */
-const HX = 64, HZ = 33.5;
 const H = (x: number, z: number, w: number, d: number): Rect => [HX + x, HZ + z, w, d];
 const TOP = Infinity;
 
@@ -427,13 +427,6 @@ thing('lamp-atrium', 'Oil lamp', 'lamp', [HX + 18.1, .86, HZ + 22.2], .5, bronze
   for (const m of movables) { if (m.id === 'lamp-dining') m.perched = true; if (laid[m.id]) m.laid = laid[m.id]; if (eat[m.id]) m.food = { label: eat[m.id][0], bites: eat[m.id][1] }; if (m.model === 'cup') m.cup = { r: .041, y: .062 }; if (m.model === 'lamp') m.lamp = { wick: [0, .052, .082], ...(m.id === 'lamp-dining' ? { with: 'dining' } : {}) }; } }
 
 movables.push(...treasure.movables);
-
-const places: Place[] = [
-  { name: 'Road', at: [3, 0, 57.4], yaw: -.03 }, { name: 'Farmyard', at: [38, 0, 56], yaw: 0 }, { name: 'Workers\' rooms', at: [41.5, 0, 40.2], yaw: -.05 }, { name: 'Stable', at: [37.4, 0, 72.2], yaw: 1.05 }, { name: 'Atrium', at: [HX + 6.4, 0, HZ + 22.55], yaw: 0 }, { name: 'Inner garden', at: [HX + 30.3, 0, HZ + 22.55], yaw: 0 },
-  { name: 'Dining room', at: [HX + 32, 0, HZ + 35.1], yaw: 0 }, { name: 'Kitchen', at: [HX + 28.5, 0, HZ + 9.5], yaw: -Math.PI / 2 }, { name: 'Press room', at: [HX + 13.6, 0, HZ + 4.4], yaw: Math.PI },
-  { name: 'Library', at: [HX + 13.6, 0, HZ + 36.6], yaw: 2.4 }, { name: 'Terrace garden', at: [112.5, 0, 56], yaw: 0 }, { name: 'Vineyard', at: [168.8, 0, 56], yaw: Math.PI }, { name: 'Aviary garden', at: [99, 0, 15.4], yaw: Math.PI },
-  { name: 'Kitchen garden', at: [102, 0, 88.7], yaw: Math.PI }, { name: 'Granary', at: [39.6, 0, 27], yaw: -1.8 }, { name: 'Olive grove', at: [146, 0, 16], yaw: .1 }, { name: 'Orchard', at: [120, 0, 97], yaw: .4 }, { name: 'Pasture and pond', at: [27, 0, 102], yaw: 2.9 },
-];
 
 // The twenty-six people of the estate and their five visitors, their days and their words
 const { people, spots, scenes } = household(height, POND);
